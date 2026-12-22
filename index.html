@@ -79,6 +79,7 @@ h2{font-size:22px;margin-bottom:6px}
 #avmap .leaflet-popup-content{font:14px/1.4 inherit;margin:10px 12px}
 #avmap .leaflet-popup-content p{margin:2px 0}
 #avmap .path-tip{font-size:13px}
+#avmap .path-pop .leaflet-popup-content p{margin:3px 0}
 .credits{font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
 .credits p{margin:6px 0}
 .credits a{color:var(--blue)}
@@ -173,7 +174,7 @@ h2{font-size:22px;margin-bottom:6px}
     <h2>Map of reported avalanches</h2>
     <div class="leg" id="avmap-leg"></div>
     <div id="avmap" role="region" aria-label="Map of reported avalanches in the La Sal Mountains"></div>
-    <p class="note" id="avmap-note">Each dot is where the observer placed the avalanche on the map when submitting the report to the Utah Avalanche Center, so its accuracy depends on how carefully the pin was placed. Dots are coloured by avalanche type, as in the rose above; the most recent week's avalanches are drawn larger and past seasons' a little smaller. The map shows the seasons picked above the rose. Click a dot for details and a link to the full report. The outlines are the avalanche paths of the <a href="https://caltopo.com/m/KGJSVA8" target="_blank" rel="noopener">La Sal Avalanche Atlas 2.0</a>; hover over one for its name. Each avalanche is matched to the path it falls in (or, if it falls just outside every path, the nearest one within 150 m, marked “near”), and the path is shown in its popup and in the table above. Use the layer button (top right) to switch between the topo map and aerial imagery, or to hide the paths.</p>
+    <p class="note" id="avmap-note">Each dot is where the observer placed the avalanche on the map when submitting the report to the Utah Avalanche Center, so its accuracy depends on how carefully the pin was placed. Dots are coloured by avalanche type, as in the rose above; the most recent week's avalanches are drawn larger and past seasons' a little smaller. The map shows the seasons picked above the rose. Click a dot for details and a link to the full report. The outlines are the avalanche paths of the <a href="https://caltopo.com/m/KGJSVA8" target="_blank" rel="noopener">La Sal Avalanche Atlas 2.0</a>; hover over one for its name and number of reported avalanches, and click it for its history: every avalanche reported on it in all seasons, newest first, with links to the reports. Remote paths are seen and reported less often than ones near roads and popular tours, so few or no reports doesn't mean a path doesn't slide. Each avalanche is matched to the path it falls in (or, if it falls just outside every path, the nearest one within 150 m, marked “near”), and the path is shown in its popup and in the table above. Use the layer button (top right) to switch between the topo map and aerial imagery, or to hide the paths.</p>
   </section>
 
   <footer class="credits">
@@ -462,6 +463,27 @@ const FAC=[[1,'--green','rounding more likely'],[1.5,'--fac1','slow faceting'],[
 const facCol=fi=>fi==null?null:css(FAC.find(b=>fi<b[0])[1]);
 const facName=fi=>FAC.find(b=>fi<b[0])[2];
 let avMap=null,avLayer=null,avFitted=false,atlasLayer=null,atlasOnImg=false;
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pathAvs=p=>allAv().filter(a=>a.path===p.name&&(a.path_group||'')===(p.group||'')).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+function pathPopup(p){
+  const list=pathAvs(p),cur=curSeason();
+  let h=`<p><b>${esc(p.name)}</b>${p.group?` <span style="opacity:.7">(${esc(p.group)})</span>`:''}</p>`;
+  if(!list.length)return h+'<p>No avalanches reported on this path in the records on this page (1991–92 to now).</p><p style="opacity:.7">Few or no reports doesn\'t mean a path doesn\'t slide: remote paths are seen and reported less often.</p>';
+  const seasons=d3.rollups(list,v=>v.length,a=>seasonOf(a.date)).sort((a,b)=>b[0]-a[0]);
+  const thisS=list.filter(a=>seasonOf(a.date)===cur).length,near=list.filter(a=>a.path_near).length;
+  h+=`<p>${list.length} reported avalanche${list.length===1?'':'s'} in ${seasons.length} season${seasons.length===1?'':'s'}`+(thisS?`, ${thisS} this season`:'')+`; most recent ${fDayY(parse(list[0].date))}.</p>`;
+  const tk=d3.rollups(list,v=>v.length,a=>tkey(a)).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<span style="white-space:nowrap"><i class="sw" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px;background:var(${TYPES.find(t=>t[0]===k)[2]})"></i>${n} ${tlab(k).toLowerCase()}</span>`).join(' · ');
+  h+=`<p style="font-size:12px">${tk}</p>`;
+  const asp=d3.rollups(list.filter(a=>a.aspect),v=>v.length,a=>a.aspect).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${n} ${esc(k)}`).join(', ');
+  if(asp)h+=`<p style="font-size:12px;opacity:.8">Aspects: ${asp}</p>`;
+  h+='<table style="font-size:12px;border-collapse:collapse;margin-top:6px;width:100%">';
+  for(const a of list){const k=tkey(a),ef=feet(a.elevation),el=ef==null?'':U==='us'?Math.round(ef).toLocaleString()+' ft':Math.round(ef*0.3048).toLocaleString()+' m';
+    const cas=[a.caught&&a.caught+' caught',a.killed&&a.killed+' killed'].filter(Boolean).join(', ');
+    h+=`<tr style="border-top:1px solid #8883"><td style="padding:3px 6px 3px 0;white-space:nowrap;vertical-align:top">${a.id?`<a href="https://utahavalanchecenter.org/avalanche/${encodeURIComponent(a.id)}" target="_blank" rel="noopener">${fDayY(parse(a.date))}</a>`:fDayY(parse(a.date))}</td><td style="padding:3px 0;vertical-align:top"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;background:var(${TYPES.find(t=>t[0]===k)[2]})"></i>${esc(a.type||tlab(k))}${a.path_near?' <span style="opacity:.7">(near)</span>':''}<br><span style="opacity:.75">${[esc(a.trigger),esc(a.aspect),el,cas].filter(Boolean).join(' · ')}</span></td></tr>`;}
+  h+='</table>';
+  if(near)h+=`<p style="font-size:12px;opacity:.7">“near”: the reported location falls just outside this path (within 150 m).</p>`;
+  return h;
+}
 const atlasStyle=()=>({color:atlasOnImg?'#ffffff':'#3b3f8f',weight:1.2,opacity:.85,fillColor:atlasOnImg?'#ffffff':'#3b3f8f',fillOpacity:.06});
 function drawMap(){
   if(!window.L)return;
@@ -471,7 +493,8 @@ function drawMap(){
     const topo=L.tileLayer(usgs('USGSTopo'),{maxZoom:16,attribution:att}),img=L.tileLayer(usgs('USGSImageryTopo'),{maxZoom:16,attribution:att});
     avMap=L.map(el,{scrollWheelZoom:false,layers:[topo]}).setView([38.45,-109.25],12);
     avMap.createPane('atlas').style.zIndex=390;
-    atlasLayer=L.geoJSON(null,{pane:'atlas',style:()=>atlasStyle(),onEachFeature:(f,l)=>{l.bindTooltip(f.properties.name+(f.properties.group?'<br><span style="opacity:.7">'+f.properties.group+'</span>':''),{sticky:true,className:'path-tip'});
+    atlasLayer=L.geoJSON(null,{pane:'atlas',style:()=>atlasStyle(),onEachFeature:(f,l)=>{l.bindTooltip(()=>{const n=pathAvs(f.properties).length;return esc(f.properties.name)+(f.properties.group?'<br><span style="opacity:.7">'+esc(f.properties.group)+'</span>':'')+'<br>'+(n?`${n} reported avalanche${n===1?'':'s'} · click for history`:'No reported avalanches');},{sticky:true,className:'path-tip'});
+      l.bindPopup(()=>pathPopup(f.properties),{maxWidth:340,maxHeight:320,className:'path-pop'});
       l.on('mouseover',()=>l.setStyle({fillOpacity:.25,weight:2}));l.on('mouseout',()=>atlasLayer.resetStyle(l));}}).addTo(avMap);
     fetch('atlas.json').then(r=>r.ok?r.json():null).then(g=>{if(g)atlasLayer.addData(g);}).catch(()=>{});
     avMap.on('baselayerchange',e=>{atlasOnImg=e.name!=='Topo';atlasLayer.setStyle(atlasStyle());});
@@ -483,7 +506,6 @@ function drawMap(){
   avLayer.clearLayers();
   const last=rows.length?rows[rows.length-1].date:null;
   const sel=avSelected(),cur=curSeason(),located=sel.filter(a=>a.lat!=null&&a.lng!=null&&Math.abs(a.lat)>1);
-  const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   // older first so recent dots sit on top
   for(const a of located.slice().sort((p,q)=>p.date<q.date?-1:1)){
     const k=tkey(a),recent=last&&(parse(last)-parse(a.date))/864e5<7,old=seasonOf(a.date)!==cur,ef=feet(a.elevation);

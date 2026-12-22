@@ -317,6 +317,30 @@ def uac_detail(page):
     return out
 
 
+def add_locations(avs):
+    """Map location (lat, lng) of each avalanche from the feed behind UAC's Observations Explorer map.
+    The report pages don't show it. 0, 0 in the feed means no location was given."""
+    today = dt.datetime.now(DEN).date().isoformat()
+    try:
+        feed = json.loads(fetch(f"{UAC}/api/v2/avalanches?start_date={SEASON_START}&end_date={today}&s="))
+    except Exception as e:
+        print(f"UAC avalanche locations: not read ({e}); keeping stored ones")
+        return
+    loc = {str(f.get("id")): f for f in feed}
+    for a in avs:
+        f = loc.get(str(a["id"]))
+        if not f:
+            continue
+        try:
+            lat, lng = float(f.get("lat") or 0), float(f.get("lng") or 0)
+        except (TypeError, ValueError):
+            continue
+        if abs(lat) > 1 and abs(lng) > 1:
+            a["lat"], a["lng"] = round(lat, 6), round(lng, 6)
+        else:
+            a.pop("lat", None); a.pop("lng", None)
+
+
 def update_avalanches(data):
     """Refresh data['avalanches'] from UAC. Keeps what is stored if UAC can't be read."""
     stored = {a["id"]: a for a in data.get("avalanches", [])}
@@ -348,6 +372,7 @@ def update_avalanches(data):
     ids = {a["id"] for a in new}
     new += [a for a in stored.values() if a["id"] not in ids and a["date"] >= SEASON_START]
     new.sort(key=lambda a: (a["date"], a["id"]), reverse=True)
+    add_locations(new)
     if new != data.get("avalanches"):
         added = len(ids - set(stored))
         data["avalanches"] = new

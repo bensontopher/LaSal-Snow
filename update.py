@@ -341,6 +341,50 @@ def add_locations(avs):
             a.pop("lat", None); a.pop("lng", None)
 
 
+ATLAS = "atlas.json"  # La Sal Avalanche Atlas 2.0 path outlines (CalTopo map KGJSVA8)
+
+
+def _in_ring(x, y, ring):
+    inside = False
+    for i in range(len(ring)):
+        x1, y1 = ring[i]
+        x2, y2 = ring[i - 1]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            inside = not inside
+    return inside
+
+
+def add_paths(avs):
+    """Name the atlas path each located avalanche falls in. If it falls in none, the nearest path
+    within 150 m is given with path_near set."""
+    try:
+        feats = json.load(open(ATLAS, encoding="utf-8"))["features"]
+    except Exception as e:
+        print(f"Atlas not read ({e}); avalanche paths not matched")
+        return
+    kx = math.cos(math.radians(38.45))
+    for a in avs:
+        for k in ("path", "path_group", "path_near"):
+            a.pop(k, None)
+        if a.get("lat") is None:
+            continue
+        x, y = a["lng"], a["lat"]
+        best = None
+        for f in feats:
+            rings = f["geometry"]["coordinates"]
+            if _in_ring(x, y, rings[0]) and not any(_in_ring(x, y, h) for h in rings[1:]):
+                best = (0, f)
+                break
+            d = min(math.hypot((px - x) * kx, py - y) for px, py in rings[0]) * 111320
+            if d <= 150 and (best is None or d < best[0]):
+                best = (d, f)
+        if best:
+            a["path"] = best[1]["properties"]["name"]
+            a["path_group"] = best[1]["properties"].get("group", "")
+            if best[0] > 0:
+                a["path_near"] = True
+
+
 def update_avalanches(data):
     """Refresh data['avalanches'] from UAC. Keeps what is stored if UAC can't be read."""
     stored = {a["id"]: a for a in data.get("avalanches", [])}
@@ -373,6 +417,7 @@ def update_avalanches(data):
     new += [a for a in stored.values() if a["id"] not in ids and a["date"] >= SEASON_START]
     new.sort(key=lambda a: (a["date"], a["id"]), reverse=True)
     add_locations(new)
+    add_paths(new)
     if new != data.get("avalanches"):
         added = len(ids - set(stored))
         data["avalanches"] = new

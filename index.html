@@ -71,6 +71,7 @@ h2{font-size:22px;margin-bottom:6px}
 #avmap{height:min(560px,75vh);border-radius:8px;border:1px solid var(--line);margin-top:10px;z-index:0}
 #avmap .leaflet-popup-content{font:14px/1.4 inherit;margin:10px 12px}
 #avmap .leaflet-popup-content p{margin:2px 0}
+#avmap .path-tip{font-size:13px}
 .credits{font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
 .credits p{margin:6px 0}
 .credits a{color:var(--blue)}
@@ -164,7 +165,7 @@ h2{font-size:22px;margin-bottom:6px}
     <h2>Map of reported avalanches, this season</h2>
     <div class="leg" id="avmap-leg"></div>
     <div id="avmap" role="region" aria-label="Map of reported avalanches in the La Sal Mountains"></div>
-    <p class="note" id="avmap-note">Each dot is where the observer placed the avalanche on the map when submitting the report to the Utah Avalanche Center, so its accuracy depends on how carefully the pin was placed. Dots are coloured by avalanche type, as in the rose above; the most recent week's avalanches are drawn larger. Click a dot for details and a link to the full report. Use the layer button (top right) to switch between the topo map and aerial imagery.</p>
+    <p class="note" id="avmap-note">Each dot is where the observer placed the avalanche on the map when submitting the report to the Utah Avalanche Center, so its accuracy depends on how carefully the pin was placed. Dots are coloured by avalanche type, as in the rose above; the most recent week's avalanches are drawn larger. Click a dot for details and a link to the full report. The outlines are the avalanche paths of the <a href="https://caltopo.com/m/KGJSVA8" target="_blank" rel="noopener">La Sal Avalanche Atlas 2.0</a>; hover over one for its name. Each avalanche is matched to the path it falls in (or, if it falls just outside every path, the nearest one within 150 m, marked “near”), and the path is shown in its popup and in the table above. Use the layer button (top right) to switch between the topo map and aerial imagery, or to hide the paths.</p>
   </section>
 
   <footer class="credits">
@@ -172,6 +173,7 @@ h2{font-size:22px;margin-bottom:6px}
     <p>Pre-Laurel Peak: weather station LSL (data courtesy of the Friends of the La Sal Avalanche Center), from <a href="https://mesowest.utah.edu/">MesoWest</a> (University of Utah) and the <a href="https://www.weather.gov/documentation/services-web-api">National Weather Service API</a>. Daily values are computed from hourly readings over Mountain Time days.</p>
     <p>Snow surface temperature and dew point: Gold Basin weather station GOLDB (data courtesy of the Friends of the La Sal Avalanche Center), from <a href="https://mesowest.utah.edu/cgi-bin/droman/meso_base_dyn.cgi?stn=GOLDB">MesoWest</a> and the National Weather Service API; daily lows over Mountain Time days.</p>
     <p>Avalanches: <a href="https://utahavalanchecenter.org/avalanches/moab">Utah Avalanche Center</a> list of reported avalanches for the Moab region and each avalanche's details page. Danger ratings are read from the danger rose on each day's Moab forecast. Reports come from forecasters and the public; follow the links for full details, photos and comments. Avalanche locations come from the map feed of UAC's <a href="https://utahavalanchecenter.org/observations-explorer/">Observations Explorer</a>.</p>
+    <p>Avalanche paths: <a href="https://caltopo.com/m/KGJSVA8">La Sal Avalanche Atlas 2.0</a> (CalTopo map), by this page's author.</p>
     <p>Map: <a href="https://leafletjs.com/">Leaflet</a>; base maps from the <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS National Map</a> (topo and imagery).</p>
   </footer>
 </main>
@@ -383,6 +385,7 @@ function drawAvTable(list){
     tr.insertCell().textContent=fDay(parse(a.date));
     const loc=tr.insertCell();const ln=document.createElement('a');ln.href='https://utahavalanchecenter.org/avalanche/'+a.id;ln.target='_blank';ln.rel='noopener';ln.textContent=a.title.replace(/^Avalanche:\s*/,'');loc.append(ln);
     const area=(a.area||'').split('»').map(x=>x.trim()).filter(x=>x&&x!=='Moab');if(area.length>1){const p=document.createElement('p');p.className='sub';p.textContent=area.slice(0,-1).join(' › ');loc.append(p);}
+    if(a.path){const p=document.createElement('p');p.className='sub';p.textContent='Atlas path: '+(a.path_near?'near ':'')+a.path;loc.append(p);}
     tr.insertCell().textContent=a.aspect||'–';
     const ef=feet(a.elevation);tr.insertCell().textContent=ef==null?'–':U==='us'?Math.round(ef).toLocaleString()+' ft':Math.round(ef*0.3048).toLocaleString()+' m';
     tr.insertCell().textContent=a.trigger||'–';
@@ -426,7 +429,8 @@ function facIndex(r){
 const FAC=[[1,'--green','rounding more likely'],[1.5,'--fac1','slow faceting'],[2,'--orange','faceting'],[Infinity,'--red','rapid faceting']];
 const facCol=fi=>fi==null?null:css(FAC.find(b=>fi<b[0])[1]);
 const facName=fi=>FAC.find(b=>fi<b[0])[2];
-let avMap=null,avLayer=null,avFitted=false;
+let avMap=null,avLayer=null,avFitted=false,atlasLayer=null,atlasOnImg=false;
+const atlasStyle=()=>({color:atlasOnImg?'#ffffff':'#3b3f8f',weight:1.2,opacity:.85,fillColor:atlasOnImg?'#ffffff':'#3b3f8f',fillOpacity:.06});
 function drawMap(){
   if(!window.L)return;
   const el=document.getElementById('avmap');
@@ -434,7 +438,12 @@ function drawMap(){
     const usgs=n=>`https://basemap.nationalmap.gov/arcgis/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`,att='<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>';
     const topo=L.tileLayer(usgs('USGSTopo'),{maxZoom:16,attribution:att}),img=L.tileLayer(usgs('USGSImageryTopo'),{maxZoom:16,attribution:att});
     avMap=L.map(el,{scrollWheelZoom:false,layers:[topo]}).setView([38.45,-109.25],12);
-    L.control.layers({'Topo':topo,'Aerial imagery':img},null,{collapsed:true}).addTo(avMap);
+    avMap.createPane('atlas').style.zIndex=390;
+    atlasLayer=L.geoJSON(null,{pane:'atlas',style:()=>atlasStyle(),onEachFeature:(f,l)=>{l.bindTooltip(f.properties.name+(f.properties.group?'<br><span style="opacity:.7">'+f.properties.group+'</span>':''),{sticky:true,className:'path-tip'});
+      l.on('mouseover',()=>l.setStyle({fillOpacity:.25,weight:2}));l.on('mouseout',()=>atlasLayer.resetStyle(l));}}).addTo(avMap);
+    fetch('atlas.json').then(r=>r.ok?r.json():null).then(g=>{if(g)atlasLayer.addData(g);}).catch(()=>{});
+    avMap.on('baselayerchange',e=>{atlasOnImg=e.name!=='Topo';atlasLayer.setStyle(atlasStyle());});
+    L.control.layers({'Topo':topo,'Aerial imagery':img},{'Avalanche paths (atlas)':atlasLayer},{collapsed:true}).addTo(avMap);
     L.control.scale({imperial:true,metric:true}).addTo(avMap);
     avMap.on('focus',()=>avMap.scrollWheelZoom.enable());avMap.on('blur',()=>avMap.scrollWheelZoom.disable());
     avLayer=L.layerGroup().addTo(avMap);
@@ -448,8 +457,8 @@ function drawMap(){
     const k=tkey(a),recent=last&&(parse(last)-parse(a.date))/864e5<7,ef=feet(a.elevation);
     const elev=ef==null?'–':U==='us'?Math.round(ef).toLocaleString()+' ft':Math.round(ef*0.3048).toLocaleString()+' m';
     const m=L.circleMarker([a.lat,a.lng],{radius:recent?10:7,color:'#fff',weight:2,fillColor:tcol(k),fillOpacity:.95});
-    m.bindPopup(`<p><b>${esc(a.title.replace(/^Avalanche:\s*/,''))}</b></p><p>${fLong(parse(a.date))}</p><p>${esc(a.type||tlab(k))}${a.type_from?'*':''} · ${esc(a.trigger||'trigger not given')}</p><p>${esc(a.aspect||'aspect not given')} · ${elev}</p><p><a href="https://utahavalanchecenter.org/avalanche/${encodeURIComponent(a.id)}" target="_blank" rel="noopener">Full UAC report</a></p>`);
-    m.bindTooltip(fDay(parse(a.date))+' · '+tlab(k));
+    m.bindPopup(`<p><b>${esc(a.title.replace(/^Avalanche:\s*/,''))}</b></p><p>${fLong(parse(a.date))}</p>${a.path?`<p>Atlas path: ${a.path_near?'near ':''}<b>${esc(a.path)}</b>${a.path_group?' <span style="opacity:.7">('+esc(a.path_group)+')</span>':''}</p>`:''}<p>${esc(a.type||tlab(k))}${a.type_from?'*':''} · ${esc(a.trigger||'trigger not given')}</p><p>${esc(a.aspect||'aspect not given')} · ${elev}</p><p><a href="https://utahavalanchecenter.org/avalanche/${encodeURIComponent(a.id)}" target="_blank" rel="noopener">Full UAC report</a></p>`);
+    m.bindTooltip(fDay(parse(a.date))+' · '+tlab(k)+(a.path?' · '+(a.path_near?'near ':'')+a.path:''));
     avLayer.addLayer(m);
   }
   avMap.invalidateSize();

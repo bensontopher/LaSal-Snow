@@ -55,7 +55,6 @@ h2{font-size:22px;margin-bottom:6px}
   </div>
   <div class="kpis">
     <div class="kpi"><span>Gold Basin snow depth now</span><div class="big" id="k-dep">–</div></div>
-    <div class="kpi"><span>Gold Basin snow water equivalent</span><div class="big" id="k-swe">–</div></div>
     <div class="kpi"><span>Estimated new snow since Oct 1</span><div class="big" id="k-new">–</div></div>
     <div class="kpi"><span>Pre-Laurel wind, latest day</span><div class="big" id="k-wind">–</div></div>
   </div>
@@ -211,9 +210,8 @@ fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status
   rows=d.rows.map(r=>({date:r.date,dep:r.gb_depth_cm,swe:r.gb_swe_mm,pr:r.gb_prcp_mm,tavg:r.gb_tavg_c,tmax:r.gb_tmax_c,tmin:r.gb_tmin_c,den:r.gb_density_pct,w:r.lsl_wind_kmh,g:r.lsl_gust_kmh,dir:r.lsl_wdir_deg,hrs:r.lsl_hours,src:r.lsl_src})).sort((a,b)=>a.date<b.date?-1:1);
   rows.forEach((r,i)=>{const p=i>0?rows[i-1].dep:null,ps=i>0?rows[i-1].swe:null;r.ch=(r.dep!=null&&p!=null)?r.dep-p:null;r.ns=r.ch==null?null:Math.max(0,r.ch);r.sc=(r.swe!=null&&ps!=null)?Math.round((r.swe-ps)*10)/10:null;r.sg=r.sc==null?null:Math.max(0,r.sc);r.fl=r.tavg==null?null:GB_ELEV+r.tavg*200;});
   const last=k=>[...rows].reverse().find(r=>r[k]!=null);
-  const lD=last('dep'),lS=last('swe'),lW=last('w');
+  const lD=last('dep'),lW=last('w');
   kpi('k-dep',lD&&Math.round(lD.dep),'cm',lD&&fDay(parse(lD.date)));
-  kpi('k-swe',lS&&Math.round(lS.swe),'mm',lS&&fDay(parse(lS.date)));
   kpi('k-new',Math.round(d3.sum(rows,r=>r.ns||0)),'cm');
   kpi('k-wind',lW&&Math.round(lW.w),'km/h',lW&&((lW.g==null?'':'gust '+Math.round(lW.g)+' · ')+fDay(parse(lW.date))));
   if(d.updated)document.getElementById('asof').textContent='Last updated '+new Date(d.updated).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})+'.';

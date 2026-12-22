@@ -96,7 +96,7 @@ h2{font-size:22px;margin-bottom:6px}
     <h2>Pre-Laurel Peak (3,568 m): wind</h2>
     <div class="leg">
       <span><i class="ln" style="border-top-style:dashed;border-color:var(--gold)"></i>Daily average (km/h)</span>
-      <span><i class="sw" style="background:var(--gold);opacity:.55;transform:rotate(45deg);width:8px;height:8px"></i>Peak gust (km/h)</span>
+      <span><i class="ln" style="border-color:var(--gold);opacity:.5;width:10px;border-top-width:1.5px"></i><i class="sw" style="background:var(--gold);opacity:.55;transform:rotate(45deg);width:8px;height:8px;margin-left:-14px"></i>Peak gust (km/h)</span>
       <span><i class="ln" style="border-top-style:dashed;border-color:var(--red)"></i>24 km/h</span>
       <span>↑ Direction the wind blew toward</span>
     </div>
@@ -248,6 +248,7 @@ function drawWind(){
   f.g.append('line').attr('x1',0).attr('x2',f.iw).attr('y1',y(24)).attr('y2',y(24)).attr('stroke',red).attr('stroke-width',1.6).attr('stroke-dasharray','6 4');
   f.g.append('text').attr('x',f.iw+6).attr('y',y(24)).attr('dy','0.35em').style('fill',red).style('font-weight',600).text('24');
   f.g.append('path').datum(rows).attr('fill','none').attr('stroke',gold).attr('stroke-width',2).attr('stroke-dasharray','7 4').attr('d',d3.line().defined(r=>r.w!=null).x(cx).y(r=>y(r.w)));
+  f.g.append('path').datum(rows).attr('fill','none').attr('stroke',gold).attr('stroke-width',1.2).attr('stroke-opacity',.45).attr('stroke-linejoin','round').attr('d',d3.line().defined(r=>r.g!=null).x(cx).y(r=>y(r.g)));
   f.g.append('g').selectAll('path').data(rows.filter(r=>r.g!=null)).join('path').attr('d',d3.symbol(d3.symbolDiamond,36)).attr('transform',r=>`translate(${cx(r)},${y(r.g)})`).attr('fill',gold).attr('fill-opacity',.55);
   const a=f.g.append('g').selectAll('g').data(rows.filter(r=>r.dir!=null&&r.w!=null)).join('g').attr('transform',r=>`translate(${cx(r)},${y(r.w)}) rotate(${(r.dir+180)%360})`);
   a.append('line').attr('y1',7).attr('y2',-3).attr('stroke',ink).attr('stroke-width',1.6).attr('stroke-linecap','round');

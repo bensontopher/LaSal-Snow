@@ -32,6 +32,7 @@ h1{font-size:clamp(32px,5vw,48px);text-wrap:balance}
 h2{font-size:22px;margin-bottom:6px}
 .leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:0 0 8px}
 .leg>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+@media (max-width:600px){.leg>span{white-space:normal}}
 .sw{width:11px;height:11px;border-radius:2px;display:inline-block}
 .sw.dg{box-shadow:0 0 0 1px var(--line)}
 .ln{width:18px;border-top:2px solid;display:inline-block}
@@ -91,7 +92,7 @@ h2{font-size:22px;margin-bottom:6px}
       <span><i class="sw" style="background:var(--green)"></i>under 1</span><span><i class="sw" style="background:var(--fac1)"></i>1–1.5</span><span><i class="sw" style="background:var(--orange)"></i>1.5–2</span><span><i class="sw" style="background:var(--red)"></i>2+</span>
       <span><i class="ln" style="border-top-style:dotted;border-color:var(--orange)"></i><span>Precipitation (<span class="u" data-k="water">mm</span>, right axis)</span></span>
       <span><i class="ln" style="border-width:3px;border-color:var(--blue)"></i><span>Snow water equivalent gained (<span class="u" data-k="water">mm</span>, right axis)</span></span>
-      <span><span style="color:var(--red)">▼</span><span>Avalanche(s) reported (<span style="color:var(--green)">▼</span> loose only), with a rose for each cluster</span></span>
+      <span><span style="color:var(--red)">▼</span><span>Avalanche(s) reported (<span style="color:var(--green)">▼</span> loose only). Above each cluster: the number of avalanches reported and a rose of their aspect and elevation</span></span>
     </div>
     <div class="fig" id="f-snow" style="min-height:380px"></div>
     <p class="note"><a href="#about-snow">How to read this chart</a></p>
@@ -258,6 +259,9 @@ function drawSnow(){
     miniRose(g,list,RR,`${span}: ${list.length} avalanche${list.length===1?'':'s'}`);
     rg.append('text').attr('x',m).attr('y',-29-2*RR).attr('text-anchor','middle').style('fill',avRed).style('font-size','12px').style('font-weight',600).text(list.length);
   }
+  // caption for the counts, in the empty space before the first cluster
+  if(cl.length){const cap='Number of avalanches reported →',firstX=(cx(cl[0].days[0])+cx(cl[0].days[cl[0].days.length-1]))/2-RR;
+    if(firstX>cap.length*6.2+8)rg.append('text').attr('x',firstX-6).attr('y',-29-2*RR).attr('text-anchor','end').style('fill',avRed).style('font-size','12px').text(cap);}
   pillG.raise();
   xaxis(f,x);
   hover(f,x,r=>[...(avc[r.date]?['▼ Avalanches reported: '+avc[r.date]]:[]),'Estimated new snow: '+fx(r.ns,0,u('snow')),'Snow depth: '+fx(r.dep,0,u('snow'))+(r.ch==null?'':' ('+(r.ch>0?'+':r.ch<0?'−':'±')+Math.abs(Math.round(r.ch))+' '+u('snow')+')'),...(r.fi==null?[]:['Faceting index: '+r.fi.toFixed(2)+' – '+facName(r.fi),'  snow surface low '+(U==='us'?Math.round(r.tsl*9/5+32)+' °F':r.tsl.toFixed(1)+' °C')+' ('+r.tsrc+')','  gradient '+(U==='us'?(r.tgd*5.49).toFixed(1)+' vs critical '+(r.tcr*5.49).toFixed(1)+' °F per ft':r.tgd.toFixed(1)+' vs critical '+r.tcr.toFixed(1)+' °C per 10 cm')+', snowpack about '+(U==='us'?Math.round(r.tsn*9/5+32)+' °F':r.tsn.toFixed(0)+' °C')]),'Precipitation: '+fx(r.pr,u('wd'),u('water')),'Snow water equivalent change: '+(r.sc==null?'–':(r.sc>0?'+':r.sc<0?'−':'±')+Math.abs(r.sc).toFixed(u('wd'))+' '+u('water'))]);

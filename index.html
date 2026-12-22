@@ -62,12 +62,19 @@ h2{font-size:22px;margin-bottom:6px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:0 0 8px}
 .seg button{font:14px Barlow,sans-serif;background:var(--panel);color:var(--mute);border:0;padding:5px 12px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;align-items:center}
+.chips .lab{font-size:13px;color:var(--mute);margin-right:2px}
+.chips button{font:13px Barlow,sans-serif;background:var(--panel);color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer}
+.chips button small{opacity:.7;margin-left:4px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.chips .clr{border-style:dashed}
 .avtable{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 .avtable th{text-align:left;color:var(--mute);font-weight:500;border-bottom:1px solid var(--line);padding:6px 8px 6px 0;white-space:nowrap}
 .avtable td{border-bottom:1px solid var(--line);padding:6px 8px 6px 0;vertical-align:top}
 .avtable a{color:var(--blue)}
 .avtable .sub{color:var(--mute);font-size:13px;margin:0}
 .tablewrap{overflow-x:auto;max-height:520px;overflow-y:auto}
+.avtable thead th{position:sticky;top:0;background:var(--panel);z-index:1}
 #avmap{height:min(560px,75vh);border-radius:8px;border:1px solid var(--line);margin-top:10px;z-index:0}
 #avmap .leaflet-popup-content{font:14px/1.4 inherit;margin:10px 12px}
 #avmap .leaflet-popup-content p{margin:2px 0}
@@ -147,13 +154,14 @@ h2{font-size:22px;margin-bottom:6px}
 
   <section class="card" id="avalanches">
     <h2>Reported avalanches, Moab region</h2>
-    <div class="leg"><span>From the Utah Avalanche Center's list of reported avalanches. Each one is also marked with a ▼ on the snow chart above.</span></div>
-    <div class="seg" role="group" aria-label="Time period"><button type="button" data-days="0" aria-pressed="true">This season</button><button type="button" data-days="7" aria-pressed="false">Last 7 days</button><button type="button" data-days="14" aria-pressed="false">Last 14 days</button></div>
+    <p class="note" style="margin-top:0">From the Utah Avalanche Center's reported avalanches. This season's are updated daily and also marked with a ▼ on the snow chart above; past seasons go back to 1991–92. Pick one or more seasons below; the rose, table and map at the bottom of the page show the avalanches you pick.</p>
+    <div class="seg" id="avperiod" role="group" aria-label="Time period"><button type="button" data-p="7" aria-pressed="false">Last 7 days</button><button type="button" data-p="14" aria-pressed="false">Last 14 days</button><button type="button" data-p="cur" aria-pressed="true">This season</button><button type="button" data-p="all" aria-pressed="false">All seasons</button></div>
+    <div class="chips" id="avseasons" role="group" aria-label="Seasons"></div>
     <div class="avgrid">
       <div class="rosebox"><div id="rose"></div><div class="leg roseleg" id="roseleg"></div><p class="rosenote" id="rosenote"></p></div>
       <div class="tablewrap"><table class="avtable" id="avtable"><thead><tr><th>Date</th><th>Location</th><th>Aspect</th><th>Elevation</th><th>Trigger</th><th>Type / problem</th><th>Depth</th><th>Width</th></tr></thead><tbody></tbody></table></div>
     </div>
-    <p class="note">The rose counts avalanches by the slope's aspect (direction it faces) and elevation band: outer ring below treeline (under 3,200 m / 10,500 ft), middle ring near treeline (3,200–3,353 m / 10,500–11,000 ft), centre above treeline (3,353 m / 11,000 ft and higher). These bands are approximate. Cells are coloured by avalanche type (hard slab red, soft slab orange, slab with no type given brown, wet loose green, dry loose light green); a cell with more than one type is split in proportion, and darker cells hold more avalanches. Avalanches with no type reported are counted with the slabs, unless the observer's comments describe a loose slide or point release; those are counted as loose and marked * in the table. A * also marks a type added on this page where UAC's report has none. Avalanches reported without an aspect or elevation are left out of the rose and counted as excluded. With metric units, depths, widths and elevations are converted from the feet and inches UAC reports.</p>
+    <p class="note">The rose counts avalanches by the slope's aspect (direction it faces) and elevation band: outer ring below treeline (under 3,200 m / 10,500 ft), middle ring near treeline (3,200–3,353 m / 10,500–11,000 ft), centre above treeline (3,353 m / 11,000 ft and higher). These bands are approximate. Cells are coloured by avalanche type (hard slab red, soft slab orange, wet slab purple, slab with no type given brown, wet loose green, dry loose light green, cornice fall grey); a cell with more than one type is split in proportion, and darker cells hold more avalanches. Avalanches with no type reported are counted with the slabs, unless the observer's comments describe a loose slide or point release; those are counted as loose and marked * in the table. A * also marks a type added on this page where UAC's report has none. Avalanches reported without an aspect or elevation are left out of the rose and counted as excluded. With metric units, depths, widths and elevations are converted from the feet and inches UAC reports. Past seasons come from UAC's records for the Moab region; their avalanche types, report links and map locations come from UAC's Observations Explorer, and a few older reports without a type, link or location are shown as reported.</p>
   </section>
 
   <section class="card" id="about-snow">
@@ -162,10 +170,10 @@ h2{font-size:22px;margin-bottom:6px}
   </section>
 
   <section class="card" id="avmap-card">
-    <h2>Map of reported avalanches, this season</h2>
+    <h2>Map of reported avalanches</h2>
     <div class="leg" id="avmap-leg"></div>
     <div id="avmap" role="region" aria-label="Map of reported avalanches in the La Sal Mountains"></div>
-    <p class="note" id="avmap-note">Each dot is where the observer placed the avalanche on the map when submitting the report to the Utah Avalanche Center, so its accuracy depends on how carefully the pin was placed. Dots are coloured by avalanche type, as in the rose above; the most recent week's avalanches are drawn larger. Click a dot for details and a link to the full report. The outlines are the avalanche paths of the <a href="https://caltopo.com/m/KGJSVA8" target="_blank" rel="noopener">La Sal Avalanche Atlas 2.0</a>; hover over one for its name. Each avalanche is matched to the path it falls in (or, if it falls just outside every path, the nearest one within 150 m, marked “near”), and the path is shown in its popup and in the table above. Use the layer button (top right) to switch between the topo map and aerial imagery, or to hide the paths.</p>
+    <p class="note" id="avmap-note">Each dot is where the observer placed the avalanche on the map when submitting the report to the Utah Avalanche Center, so its accuracy depends on how carefully the pin was placed. Dots are coloured by avalanche type, as in the rose above; the most recent week's avalanches are drawn larger and past seasons' a little smaller. The map shows the seasons picked above the rose. Click a dot for details and a link to the full report. The outlines are the avalanche paths of the <a href="https://caltopo.com/m/KGJSVA8" target="_blank" rel="noopener">La Sal Avalanche Atlas 2.0</a>; hover over one for its name. Each avalanche is matched to the path it falls in (or, if it falls just outside every path, the nearest one within 150 m, marked “near”), and the path is shown in its popup and in the table above. Use the layer button (top right) to switch between the topo map and aerial imagery, or to hide the paths.</p>
   </section>
 
   <footer class="credits">
@@ -317,7 +325,12 @@ function drawWind(){
   xaxis(f,x);
   hover(f,x,r=>r.w==null?['No wind data (station gap)']:['Average: '+fx(r.w,1,u('wind'))+(r.dir==null?'':' from '+PTS[Math.round(r.dir/22.5)%16]),'Peak gust: '+fx(r.g,0,u('wind')),(r.src?'Source: '+r.src+', ':'')+fx(r.hrs,0,'hourly readings')]);
 }
-let avs=[],avDays=0;
+let avs=[],avDays=0,hist=[],selSeasons=null;
+const seasonOf=d=>{const y=+d.slice(0,4),m=+d.slice(5,7);return m>=8?y:y-1;};
+const seasonLab=y=>y+'–'+String(y+1).slice(2);
+const fDayY=d3.utcFormat('%b %-d, %Y');
+const allAv=()=>avs.concat(hist);
+const curSeason=()=>seasonOf((rows.length?rows[rows.length-1].date:new Date().toISOString().slice(0,10)));
 const ASP={north:0,northeast:1,east:2,southeast:3,south:4,southwest:5,west:6,northwest:7};
 const ASPL=['N','NE','E','SE','S','SW','W','NW'];
 const feet=t=>{if(!t)return null;const m=String(t).replace(/,/g,'').match(/([\d.]+)\s*(['"])/);if(!m)return null;return m[2]==='"'?+m[1]/12:+m[1];};
@@ -325,8 +338,8 @@ const band=ft=>ft==null?null:ft<10500?0:ft<11000?1:2; // 0 below, 1 near, 2 abov
 const isLoose=a=>/loose/i.test(a.type||'');
 const avDayCount=()=>{const m={};for(const a of avs)m[a.date]=(m[a.date]||0)+1;return m;};
 // avalanche type -> key, label and colour (slabs in reds/oranges, loose in greens)
-const TYPES=[['hs','Hard slab','--red'],['ss','Soft slab','--orange'],['sl','Slab, type not given','--slab'],['wl','Wet loose','--green'],['dl','Dry loose','--dloose']];
-const tkey=a=>{const t=(a.type||'').toLowerCase();return /hard/.test(t)?'hs':/soft/.test(t)?'ss':/loose/.test(t)?(/wet/.test(t)?'wl':'dl'):'sl';};
+const TYPES=[['hs','Hard slab','--red'],['ss','Soft slab','--orange'],['ws','Wet slab','--violet'],['sl','Slab, type not given','--slab'],['wl','Wet loose','--green'],['dl','Dry loose','--dloose'],['cf','Cornice fall','--slate']];
+const tkey=a=>{const t=(a.type||'').toLowerCase();return /cornice/.test(t)?'cf':/hard/.test(t)?'hs':/soft/.test(t)?'ss':/loose/.test(t)?(/wet/.test(t)?'wl':'dl'):/wet/.test(t)?'ws':'sl';};
 const tcol=k=>css(TYPES.find(t=>t[0]===k)[2]);
 const tlab=k=>TYPES.find(t=>t[0]===k)[1];
 function roseCounts(list){
@@ -377,29 +390,48 @@ function drawRose(list){
   for(const [k,lab,v] of TYPES){if(!list.some(a=>tkey(a)===k))continue;const sp=document.createElement('span'),sw=document.createElement('i');sw.className='sw';sw.style.background=`var(${v})`;sp.append(sw,lab);lg.append(sp);}
 }
 function drawAvTable(list){
+  const multiYear=new Set(list.map(a=>seasonOf(a.date))).size>1||(list.length&&seasonOf(list[0].date)!==curSeason());
   const tb=document.querySelector('#avtable tbody');tb.replaceChildren();
   const fmtLen=(v,unit)=>{const f=feet(v);if(f==null)return '–';if(U==='us')return unit==='cm'?(f<2?Math.round(f*12)+' in':(+f.toFixed(1))+' ft'):Math.round(f).toLocaleString()+' ft';return unit==='cm'?Math.round(f*30.48)+' cm':Math.round(f*0.3048).toLocaleString()+' m';};
   if(!list.length){const tr=tb.insertRow();const td=tr.insertCell();td.colSpan=8;td.textContent='No avalanches reported in this period.';return;}
   for(const a of list){
     const tr=tb.insertRow();
-    tr.insertCell().textContent=fDay(parse(a.date));
+    tr.insertCell().textContent=(multiYear?fDayY:fDay)(parse(a.date));
     const loc=tr.insertCell();const ln=document.createElement('a');ln.href='https://utahavalanchecenter.org/avalanche/'+a.id;ln.target='_blank';ln.rel='noopener';ln.textContent=a.title.replace(/^Avalanche:\s*/,'');loc.append(ln);
     const area=(a.area||'').split('»').map(x=>x.trim()).filter(x=>x&&x!=='Moab');if(area.length>1){const p=document.createElement('p');p.className='sub';p.textContent=area.slice(0,-1).join(' › ');loc.append(p);}
     if(a.path){const p=document.createElement('p');p.className='sub';p.textContent='Atlas path: '+(a.path_near?'near ':'')+a.path;loc.append(p);}
     tr.insertCell().textContent=a.aspect||'–';
     const ef=feet(a.elevation);tr.insertCell().textContent=ef==null?'–':U==='us'?Math.round(ef).toLocaleString()+' ft':Math.round(ef*0.3048).toLocaleString()+' m';
-    tr.insertCell().textContent=a.trigger||'–';
+    const tg=tr.insertCell();tg.textContent=a.trigger||'–';const cas=[a.caught&&a.caught+' caught',a.buried&&a.buried+' buried',a.killed&&a.killed+' killed'].filter(Boolean).join(', ');if(cas){const p=document.createElement('p');p.className='sub';p.textContent=cas;tg.append(p);}
     const tp=tr.insertCell();const mk=document.createElement('i');mk.className='sw';mk.style.cssText='margin-right:6px;vertical-align:-1px;background:var('+TYPES.find(t=>t[0]===tkey(a))[2]+')';mk.title=tlab(tkey(a));tp.append(mk,a.type||'–');if(a.type_from){const st=document.createElement('span');st.textContent='*';st.title=(a.type_from==='comments'?'Type taken from the observer\'s comments':'Type added on this page from local knowledge')+'; the UAC report leaves Avalanche Type blank';tp.append(st);}if(a.problem||a.weak_layer){const p=document.createElement('p');p.className='sub';p.textContent=[a.problem,a.weak_layer].filter(Boolean).join(' · ');tp.append(p);}
     tr.insertCell().textContent=fmtLen(a.depth,'cm');
     tr.insertCell().textContent=fmtLen(a.width,'m');
   }
 }
-function drawAv(){
-  const last=rows.length?rows[rows.length-1].date:null;
-  const list=avs.filter(a=>!avDays||!last||(parse(last)-parse(a.date))/864e5<avDays);
-  drawRose(list);drawAvTable(list);
+function avSelected(){
+  const last=rows.length?rows[rows.length-1].date:null,cur=curSeason();
+  if(!selSeasons)selSeasons=new Set([cur]);
+  return allAv().filter(a=>selSeasons.has(seasonOf(a.date))&&(!avDays||!last||(parse(last)-parse(a.date))/864e5<avDays)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
 }
-document.querySelectorAll('#avalanches .seg button').forEach(b=>b.addEventListener('click',()=>{avDays=+b.dataset.days;document.querySelectorAll('#avalanches .seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawAv();}));
+function drawSeasonChips(){
+  const cur=curSeason(),all=allAv(),cnt=d3.rollup(all,v=>v.length,a=>seasonOf(a.date));
+  const yrs=[...new Set([cur,...cnt.keys()])].sort((a,b)=>b-a);
+  const box=document.getElementById('avseasons');
+  const lab=document.createElement('span');lab.className='lab';lab.textContent='Seasons:';
+  const chips=yrs.map(y=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',selSeasons.has(y));b.title=`${cnt.get(y)||0} avalanche${cnt.get(y)===1?'':'s'} reported in ${seasonLab(y)}`;b.append(seasonLab(y));const sm=document.createElement('small');sm.textContent=cnt.get(y)||0;b.append(sm);
+    b.addEventListener('click',()=>{if(avDays){avDays=0;selSeasons=new Set();}selSeasons.has(y)?selSeasons.delete(y):selSeasons.add(y);avChanged();});return b;});
+  const clr=document.createElement('button');clr.type='button';clr.className='clr';clr.textContent='Clear';clr.addEventListener('click',()=>{avDays=0;selSeasons=new Set();avChanged();});
+  box.replaceChildren(lab,...chips,clr);
+  const isCur=!avDays&&selSeasons.size===1&&selSeasons.has(cur),isAll=!avDays&&yrs.every(y=>selSeasons.has(y));
+  document.querySelectorAll('#avperiod button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p==='cur'?isCur:b.dataset.p==='all'?isAll:String(avDays)===b.dataset.p));
+}
+function avChanged(){avFitted=false;drawAv();try{drawMap();}catch(e){console.error(e);}}
+function drawAv(){
+  const list=avSelected();
+  drawSeasonChips();drawRose(list);drawAvTable(list);
+}
+document.querySelectorAll('#avperiod button').forEach(b=>b.addEventListener('click',()=>{const p=b.dataset.p,cur=curSeason();
+  if(p==='all'){avDays=0;selSeasons=new Set([cur,...allAv().map(a=>seasonOf(a.date))]);}else{selSeasons=new Set([cur]);avDays=p==='cur'?0:+p;}avChanged();}));
 const DG={G:['No rating / normal caution','#c0c0c0'],L:['Low','#50b848'],M:['Moderate','#fff200'],C:['Considerable','#f7941e'],H:['High','#ed1c24'],X:['Extreme','#000000']};
 let danger={};
 function drawDanger(){
@@ -450,24 +482,24 @@ function drawMap(){
   }
   avLayer.clearLayers();
   const last=rows.length?rows[rows.length-1].date:null;
-  const located=avs.filter(a=>a.lat!=null&&a.lng!=null&&Math.abs(a.lat)>1);
+  const sel=avSelected(),cur=curSeason(),located=sel.filter(a=>a.lat!=null&&a.lng!=null&&Math.abs(a.lat)>1);
   const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   // older first so recent dots sit on top
   for(const a of located.slice().sort((p,q)=>p.date<q.date?-1:1)){
-    const k=tkey(a),recent=last&&(parse(last)-parse(a.date))/864e5<7,ef=feet(a.elevation);
+    const k=tkey(a),recent=last&&(parse(last)-parse(a.date))/864e5<7,old=seasonOf(a.date)!==cur,ef=feet(a.elevation);
     const elev=ef==null?'–':U==='us'?Math.round(ef).toLocaleString()+' ft':Math.round(ef*0.3048).toLocaleString()+' m';
-    const m=L.circleMarker([a.lat,a.lng],{radius:recent?10:7,color:'#fff',weight:2,fillColor:tcol(k),fillOpacity:.95});
-    m.bindPopup(`<p><b>${esc(a.title.replace(/^Avalanche:\s*/,''))}</b></p><p>${fLong(parse(a.date))}</p>${a.path?`<p>Atlas path: ${a.path_near?'near ':''}<b>${esc(a.path)}</b>${a.path_group?' <span style="opacity:.7">('+esc(a.path_group)+')</span>':''}</p>`:''}<p>${esc(a.type||tlab(k))}${a.type_from?'*':''} · ${esc(a.trigger||'trigger not given')}</p><p>${esc(a.aspect||'aspect not given')} · ${elev}</p><p><a href="https://utahavalanchecenter.org/avalanche/${encodeURIComponent(a.id)}" target="_blank" rel="noopener">Full UAC report</a></p>`);
-    m.bindTooltip(fDay(parse(a.date))+' · '+tlab(k)+(a.path?' · '+(a.path_near?'near ':'')+a.path:''));
+    const m=L.circleMarker([a.lat,a.lng],{radius:recent?10:old?6:7,color:'#fff',weight:old?1.5:2,fillColor:tcol(k),fillOpacity:.95});
+    m.bindPopup(`<p><b>${esc(a.title.replace(/^Avalanche:\s*/,''))}</b></p><p>${fLong(parse(a.date))}</p>${a.path?`<p>Atlas path: ${a.path_near?'near ':''}<b>${esc(a.path)}</b>${a.path_group?' <span style="opacity:.7">('+esc(a.path_group)+')</span>':''}</p>`:''}<p>${esc(a.type||tlab(k))}${a.type_from?'*':''} · ${esc(a.trigger||'trigger not given')}</p>${a.killed||a.caught?`<p>${[a.caught&&a.caught+' caught',a.buried&&a.buried+' buried',a.killed&&a.killed+' killed'].filter(Boolean).join(', ')}</p>`:''}<p>${esc(a.aspect||'aspect not given')} · ${elev}</p>${a.id?`<p><a href="https://utahavalanchecenter.org/avalanche/${encodeURIComponent(a.id)}" target="_blank" rel="noopener">Full UAC report</a></p>`:''}`);
+    m.bindTooltip(fDayY(parse(a.date))+' · '+tlab(k)+(a.path?' · '+(a.path_near?'near ':'')+a.path:''));
     avLayer.addLayer(m);
   }
   avMap.invalidateSize();
   if(!avFitted&&located.length&&el.clientWidth>0){avMap.fitBounds(L.latLngBounds(located.map(a=>[a.lat,a.lng])),{padding:[40,40],maxZoom:15});avFitted=true;}
   const used=TYPES.filter(t=>located.some(a=>tkey(a)===t[0]));
   document.getElementById('avmap-leg').replaceChildren(...used.map(t=>{const s=document.createElement('span');const i=document.createElement('i');i.className='sw';i.style.cssText='border-radius:50%;background:var('+t[2]+')';const tx=document.createElement('span');tx.textContent=t[1];s.append(i,tx);return s;}));
-  const miss=avs.length-located.length;
+  const miss=sel.length-located.length,what=avDays?`in the last ${avDays} days`:selSeasons.size===1?'in '+seasonLab([...selSeasons][0]):selSeasons.size?`in the ${selSeasons.size} seasons picked`:'';
   let n=document.getElementById('avmap-miss');if(!n){n=document.createElement('p');n.id='avmap-miss';n.className='note';document.getElementById('avmap-note').after(n);}
-  n.textContent=miss?`${located.length} of ${avs.length} avalanches this season are on the map; ${miss===1?'1 report has':miss+' reports have'} no map location: `+avs.filter(a=>!located.includes(a)).map(a=>a.title.replace(/^Avalanche:\s*/,'')+' ('+fDay(parse(a.date))+')').join(', ')+'.':`All ${avs.length} avalanches this season are on the map.`;
+  n.textContent=!sel.length?(selSeasons.size?'No avalanches reported in this period.':'No seasons picked: choose one or more above the rose.'):miss?`${located.length} of ${sel.length} avalanches ${what} are on the map; ${miss===1?'1 report has':miss+' reports have'} no map location`+(miss<=6?': '+sel.filter(a=>!located.includes(a)).map(a=>a.title.replace(/^Avalanche:\s*/,'')+' ('+fDayY(parse(a.date))+')').join(', '):'')+'.':`All ${sel.length} avalanches ${what} are on the map.`;
 }
 function applyUnits(redraw){
   rows=raw.map(r=>({...r,dep:cv.snow(r.dep),ch:cv.snow(r.ch),ns:cv.snow(r.ns),swe:cv.water(r.swe),pr:cv.water(r.pr),sc:cv.water(r.sc),sg:cv.water(r.sg),
@@ -484,7 +516,8 @@ function applyUnits(redraw){
 document.querySelectorAll('#units button').forEach(b=>b.addEventListener('click',()=>{if(U===b.dataset.units)return;U=b.dataset.units;try{localStorage.setItem('lasal-units',U);}catch(e){}if(raw.length)applyUnits(true);}));
 const drawAll=()=>{if(rows.length){drawSnow();drawDanger();drawTemp();drawWind();}drawAv();try{drawMap();}catch(e){console.error(e);}};
 const kpi=(id,val,unit,tail)=>document.getElementById(id).replaceChildren(val==null?'–':val+' ',Object.assign(document.createElement('small'),{textContent:val==null?'':unit+(tail?' · '+tail:'')}));
-fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
+const histP=fetch('avalanches_history.json').then(r=>r.ok?r.json():null).then(h=>{hist=(h&&h.avalanches)||[];}).catch(()=>{hist=[];});
+fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(async d=>{await histP;
   rows=d.rows.map(r=>({date:r.date,dep:r.gb_depth_cm,swe:r.gb_swe_mm,pr:r.gb_prcp_mm,tavg:r.gb_tavg_c,tmax:r.gb_tmax_c,tmin:r.gb_tmin_c,den:r.gb_density_pct,w:r.lsl_wind_kmh,g:r.lsl_gust_kmh,dir:r.lsl_wdir_deg,hrs:r.lsl_hours,src:r.lsl_src,tsfc:r.goldb_tsfc_min_c,tdmin:r.goldb_td_min_c})).sort((a,b)=>a.date<b.date?-1:1);
   danger=Object.fromEntries((d.danger||[]).map(x=>[x.date,x]));
   avs=(d.avalanches||[]).slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);

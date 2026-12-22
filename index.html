@@ -21,6 +21,8 @@ h1{font-size:clamp(32px,5vw,48px);text-wrap:balance}
 .elev{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--sand);background:var(--panel);border-radius:0 8px 8px 0;font-size:15px;max-width:76ch}
 .elev a{color:var(--blue)}
 .top{margin-bottom:20px}
+.unitbar{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);margin:-8px 0 14px}
+.unitbar .seg{margin:0}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 20px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .kpi span{display:block;color:var(--mute);font-size:14px}
@@ -29,7 +31,7 @@ h1{font-size:clamp(32px,5vw,48px);text-wrap:balance}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:clamp(14px,2vw,22px);margin-bottom:16px}
 h2{font-size:22px;margin-bottom:6px}
 .leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:0 0 8px}
-.leg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.leg>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .sw{width:11px;height:11px;border-radius:2px;display:inline-block}
 .sw.dg{box-shadow:0 0 0 1px var(--line)}
 .ln{width:18px;border-top:2px solid;display:inline-block}
@@ -73,6 +75,7 @@ h2{font-size:22px;margin-bottom:6px}
     <p class="sub">Daily snow, temperature and wind in the La Sal Mountains near Moab, Utah, from the Gold Basin SNOTEL site (3,069 m / 10,070 ft) and the Pre-Laurel Peak wind station (3,568 m / 11,706 ft). Updated every morning. <span id="asof"></span></p>
     <p class="elev"><b>Not an avalanche forecast.</b> These are readings from two points in the range. For avalanche conditions, read the <a href="https://utahavalanchecenter.org/forecast/moab">Utah Avalanche Center's Moab forecast</a>.</p>
   </div>
+  <div class="unitbar"><span>Units</span><div class="seg" id="units" role="group" aria-label="Units"><button type="button" data-units="metric" aria-pressed="true">Metric</button><button type="button" data-units="us" aria-pressed="false">English</button></div></div>
   <div class="kpis">
     <div class="kpi"><span>Gold Basin snow depth now</span><div class="big" id="k-dep">–</div></div>
     <div class="kpi"><span>Estimated new snow since Oct 1</span><div class="big" id="k-new">–</div></div>
@@ -80,12 +83,12 @@ h2{font-size:22px;margin-bottom:6px}
   </div>
 
   <section class="card" id="snow">
-    <h2>Gold Basin (3,069 m): snow and precipitation</h2>
+    <h2>Gold Basin (<span class="u" data-m="3,069 m" data-us="10,070 ft">3,069 m</span>): snow and precipitation</h2>
     <div class="leg">
-      <span><i class="sw" style="background:var(--teal)"></i>Estimated new snow (cm)</span>
-      <span><i class="sw" style="background:var(--slate);opacity:.45;border-top:2px solid var(--slate)"></i>Snow depth (cm)</span>
-      <span><i class="ln" style="border-top-style:dotted;border-color:var(--orange)"></i>Precipitation (mm, right axis)</span>
-      <span><i class="ln" style="border-width:3px;border-color:var(--blue)"></i>Snow water equivalent gained (mm, right axis)</span>
+      <span><i class="sw" style="background:var(--teal)"></i><span>Estimated new snow (<span class="u" data-k="snow">cm</span>)</span></span>
+      <span><i class="sw" style="background:var(--slate);opacity:.45;border-top:2px solid var(--slate)"></i><span>Snow depth (<span class="u" data-k="snow">cm</span>)</span></span>
+      <span><i class="ln" style="border-top-style:dotted;border-color:var(--orange)"></i><span>Precipitation (<span class="u" data-k="water">mm</span>, right axis)</span></span>
+      <span><i class="ln" style="border-width:3px;border-color:var(--blue)"></i><span>Snow water equivalent gained (<span class="u" data-k="water">mm</span>, right axis)</span></span>
       <span><span style="color:var(--red)">▼</span> Avalanche(s) reported, with a rose for each cluster</span>
     </div>
     <div class="fig" id="f-snow" style="min-height:366px"></div>
@@ -93,11 +96,11 @@ h2{font-size:22px;margin-bottom:6px}
   </section>
 
   <section class="card" id="wind">
-    <h2>Pre-Laurel Peak (3,568 m): wind</h2>
+    <h2>Pre-Laurel Peak (<span class="u" data-m="3,568 m" data-us="11,706 ft">3,568 m</span>): wind</h2>
     <div class="leg">
-      <span><i class="ln" style="border-top-style:dashed;border-color:var(--gold)"></i>Daily average (km/h)</span>
-      <span><i class="ln" style="border-color:var(--gold);opacity:.5;width:10px;border-top-width:1.5px"></i><i class="sw" style="background:var(--gold);opacity:.55;transform:rotate(45deg);width:8px;height:8px;margin-left:-14px"></i>Peak gust (km/h)</span>
-      <span><i class="ln" style="border-top-style:dashed;border-color:var(--red)"></i>24 km/h</span>
+      <span><i class="ln" style="border-top-style:dashed;border-color:var(--gold)"></i><span>Daily average (<span class="u" data-k="wind">km/h</span>)</span></span>
+      <span><i class="ln" style="border-color:var(--gold);opacity:.5;width:10px;border-top-width:1.5px"></i><i class="sw" style="background:var(--gold);opacity:.55;transform:rotate(45deg);width:8px;height:8px;margin-left:-14px"></i><span>Peak gust (<span class="u" data-k="wind">km/h</span>)</span></span>
+      <span><i class="ln" style="border-top-style:dashed;border-color:var(--red)"></i><span class="u" data-m="24 km/h" data-us="15 mph">24 km/h</span></span>
       <span>↑ Direction the wind blew toward</span>
     </div>
     <div class="fig" id="f-wind" style="min-height:220px"></div>
@@ -126,18 +129,18 @@ h2{font-size:22px;margin-bottom:6px}
       <div class="rosebox"><div id="rose"></div><p class="rosenote" id="rosenote"></p></div>
       <div class="tablewrap"><table class="avtable" id="avtable"><thead><tr><th>Date</th><th>Location</th><th>Aspect</th><th>Elevation</th><th>Trigger</th><th>Type / problem</th><th>Depth</th><th>Width</th></tr></thead><tbody></tbody></table></div>
     </div>
-    <p class="note">The rose counts avalanches by the slope's aspect (direction it faces) and elevation band: outer ring below treeline (under 3,353 m / 11,000 ft), middle ring near treeline (3,353–3,597 m / 11,000–11,800 ft), centre above treeline (3,597 m / 11,800 ft and higher). These bands are approximate. Avalanches reported without an aspect or elevation are left out of the rose and counted as excluded. Depths, widths and elevations are converted from the feet and inches UAC reports.</p>
+    <p class="note">The rose counts avalanches by the slope's aspect (direction it faces) and elevation band: outer ring below treeline (under 3,353 m / 11,000 ft), middle ring near treeline (3,353–3,597 m / 11,000–11,800 ft), centre above treeline (3,597 m / 11,800 ft and higher). These bands are approximate. Avalanches reported without an aspect or elevation are left out of the rose and counted as excluded. With metric units, depths, widths and elevations are converted from the feet and inches UAC reports.</p>
   </section>
 
   <section class="card" id="temp">
     <h2>Gold Basin: temperature and freezing level</h2>
     <div class="leg">
-      <span><i class="ln" style="border-color:var(--violet)"></i>Daily average (°C)</span>
+      <span><i class="ln" style="border-color:var(--violet)"></i><span>Daily average (<span class="u" data-k="temp">°C</span>)</span></span>
       <span><i class="sw" style="background:var(--violet);opacity:.3"></i>Low to high</span>
-      <span><i class="ln" style="border-width:3px;border-color:var(--blue)"></i>Estimated freezing level (m, right axis)</span>
+      <span><i class="ln" style="border-width:3px;border-color:var(--blue)"></i><span>Estimated freezing level (<span class="u" data-k="elev">m</span>, right axis)</span></span>
     </div>
     <div class="fig" id="f-temp" style="min-height:240px"></div>
-    <p class="note">Freezing level = 3,069 m + Gold Basin's daily average temperature × 200 m (a lapse rate of 1 °C per 200 m). It's an estimate from one station's daily average, not a measurement; days when it falls below sea level are drawn at 0 m.</p>
+    <p class="note"><span class="u" data-m="Freezing level = 3,069 m + Gold Basin's daily average temperature × 200 m (a lapse rate of 1 °C per 200 m). It's an estimate from one station's daily average, not a measurement; days when it falls below sea level are drawn at 0 m." data-us="Freezing level = 10,070 ft + Gold Basin's daily average temperature above or below 32 °F × 364 ft (a lapse rate of about 1 °F per 364 ft, the same as 1 °C per 200 m). It's an estimate from one station's daily average, not a measurement; days when it falls below sea level are drawn at 0 ft.">Freezing level = 3,069 m + Gold Basin's daily average temperature × 200 m (a lapse rate of 1 °C per 200 m). It's an estimate from one station's daily average, not a measurement; days when it falls below sea level are drawn at 0 m.</span></p>
   </section>
 
   <section class="card" id="about-snow">
@@ -160,7 +163,12 @@ const PTS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','W
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const fx=(v,d,u)=>v==null?'–':(d?v.toFixed(d):String(Math.round(v)))+' '+u;
 const GB_ELEV=3069;
-let rows=[];
+let rows=[],raw=[],U='metric';
+try{const q=new URLSearchParams(location.search).get('units');const sv=localStorage.getItem('lasal-units');U=(q==='us'||q==='metric')?q:(sv==='us'?'us':'metric');}catch(e){}
+const UN={metric:{snow:'cm',water:'mm',temp:'°C',wind:'km/h',elev:'m',wd:1},us:{snow:'in',water:'in',temp:'°F',wind:'mph',elev:'ft',wd:2}};
+const u=k=>UN[U][k];
+const cv={snow:v=>v==null?null:U==='us'?v/2.54:v,water:v=>v==null?null:U==='us'?v/25.4:v,temp:v=>v==null?null:U==='us'?v*9/5+32:v,
+  wind:v=>v==null?null:U==='us'?v/1.609344:v,elev:v=>v==null?null:U==='us'?v*3.28084:v};
 
 function frame(id,h,label,mr=46,mt=10){
   const el=document.getElementById(id);el.replaceChildren();
@@ -198,9 +206,9 @@ function hover(f,x,lines){
 }
 function drawSnow(){
   const f=frame('f-snow',366,'Gold Basin daily estimated new snow and snow depth in cm, with daily precipitation and snow water equivalent gained in mm on the right axis, and markers and small aspect/elevation roses for each cluster of reported avalanches',46,76),x=xs(f),teal=css('--teal'),slate=css('--slate'),orange=css('--orange'),blue=css('--blue');
-  const y=d3.scaleLinear([0,Math.max(10,d3.max(rows,r=>Math.max(r.ns||0,r.dep||0)))*1.08],[f.ih,0]).nice();
-  const y2=d3.scaleLinear([0,Math.max(5,d3.max(rows,r=>Math.max(r.pr||0,r.sg||0)))*1.08],[f.ih,0]).nice();
-  grid(f,y);yaxis(f,y,false,'Snow (cm)');{const wt=yaxis(f,y2,true,'');wt.append('tspan').style('fill',orange).text('Precip');wt.append('tspan').text(' / ');wt.append('tspan').style('fill',blue).text('SWE');wt.append('tspan').text(' (mm)');}
+  const y=d3.scaleLinear([0,Math.max(cv.snow(10),d3.max(rows,r=>Math.max(r.ns||0,r.dep||0)))*1.08],[f.ih,0]).nice();
+  const y2=d3.scaleLinear([0,Math.max(cv.water(5),d3.max(rows,r=>Math.max(r.pr||0,r.sg||0)))*1.08],[f.ih,0]).nice();
+  grid(f,y);yaxis(f,y,false,`Snow (${u('snow')})`);{const wt=yaxis(f,y2,true,'');wt.append('tspan').style('fill',orange).text('Precip');wt.append('tspan').text(' / ');wt.append('tspan').style('fill',blue).text('SWE');wt.append('tspan').text(` (${u('water')})`);}
   const cx=r=>x(r.date)+x.bandwidth()/2,def=r=>r.dep!=null,bw=x.bandwidth()*.7,bo=x.bandwidth()*.15;
   f.g.append('path').datum(rows).attr('fill',slate).attr('fill-opacity',.2).attr('d',d3.area().defined(def).x(cx).y0(f.ih).y1(r=>y(r.dep)));
   f.g.append('g').selectAll('rect').data(rows.filter(r=>r.ns>0)).join('rect').attr('x',r=>x(r.date)+bo).attr('width',bw).attr('y',r=>y(r.ns)).attr('height',r=>f.ih-y(r.ns)).attr('rx',1.5).attr('fill',teal);
@@ -228,30 +236,30 @@ function drawSnow(){
     rg.append('text').attr('x',m).attr('y',-29-2*RR).attr('text-anchor','middle').style('fill',avRed).style('font-size','12px').style('font-weight',600).text(list.length);
   }
   xaxis(f,x);
-  hover(f,x,r=>[...(avc[r.date]?['▼ Avalanches reported: '+avc[r.date]]:[]),'Estimated new snow: '+fx(r.ns,0,'cm'),'Snow depth: '+fx(r.dep,0,'cm')+(r.ch==null?'':' ('+(r.ch>0?'+':r.ch<0?'−':'±')+Math.abs(Math.round(r.ch))+' cm)'),'Precipitation: '+fx(r.pr,1,'mm'),'Snow water equivalent change: '+(r.sc==null?'–':(r.sc>0?'+':r.sc<0?'−':'±')+Math.abs(r.sc).toFixed(1)+' mm')]);
+  hover(f,x,r=>[...(avc[r.date]?['▼ Avalanches reported: '+avc[r.date]]:[]),'Estimated new snow: '+fx(r.ns,0,u('snow')),'Snow depth: '+fx(r.dep,0,u('snow'))+(r.ch==null?'':' ('+(r.ch>0?'+':r.ch<0?'−':'±')+Math.abs(Math.round(r.ch))+' '+u('snow')+')'),'Precipitation: '+fx(r.pr,u('wd'),u('water')),'Snow water equivalent change: '+(r.sc==null?'–':(r.sc>0?'+':r.sc<0?'−':'±')+Math.abs(r.sc).toFixed(u('wd'))+' '+u('water'))]);
 }
 function drawTemp(){
   const f=frame('f-temp',240,'Gold Basin daily average temperature with low-to-high range in °C, with estimated freezing level in metres on the right axis',62),x=xs(f),v=css('--violet'),blue=css('--blue');
-  const y=d3.scaleLinear([Math.min(-2,d3.min(rows,r=>r.tmin??99)),Math.max(2,d3.max(rows,r=>r.tmax??-99))],[f.ih,0]).nice();
-  grid(f,y);yaxis(f,y,false,'Temp (°C)');
-  const y3=d3.scaleLinear([0,Math.max(4000,d3.max(rows,r=>r.fl??0))*1.03],[f.ih,0]).nice();
-  yaxis(f,y3,true,'Freezing level (m)');
-  f.g.append('line').attr('x2',f.iw).attr('y1',y(0)).attr('y2',y(0)).attr('stroke',css('--mute')).attr('stroke-opacity',.5);
+  const y=d3.scaleLinear([Math.min(cv.temp(-2),d3.min(rows,r=>r.tmin??999)),Math.max(cv.temp(2),d3.max(rows,r=>r.tmax??-999))],[f.ih,0]).nice();
+  grid(f,y);yaxis(f,y,false,`Temp (${u('temp')})`);
+  const y3=d3.scaleLinear([0,Math.max(cv.elev(4000),d3.max(rows,r=>r.fl??0))*1.03],[f.ih,0]).nice();
+  yaxis(f,y3,true,`Freezing level (${u('elev')})`);
+  f.g.append('line').attr('x2',f.iw).attr('y1',y(cv.temp(0))).attr('y2',y(cv.temp(0))).attr('stroke',css('--mute')).attr('stroke-opacity',.5);
   const cx=r=>x(r.date)+x.bandwidth()/2;
   f.g.append('path').datum(rows).attr('fill',v).attr('fill-opacity',.18).attr('d',d3.area().defined(r=>r.tmin!=null&&r.tmax!=null).x(cx).y0(r=>y(r.tmin)).y1(r=>y(r.tmax)));
   f.g.append('path').datum(rows).attr('fill','none').attr('stroke',v).attr('stroke-width',2).attr('d',d3.line().defined(r=>r.tavg!=null).x(cx).y(r=>y(r.tavg)));
   f.g.append('path').datum(rows).attr('fill','none').attr('stroke',blue).attr('stroke-width',3).attr('stroke-linejoin','round').attr('d',d3.line().defined(r=>r.fl!=null).x(cx).y(r=>y3(Math.max(0,r.fl))));
   f.g.append('g').selectAll('circle').data(rows.filter(r=>r.fl!=null)).join('circle').attr('cx',cx).attr('cy',r=>y3(Math.max(0,r.fl))).attr('r',2.5).attr('fill',blue);
   xaxis(f,x);
-  hover(f,x,r=>['Average: '+fx(r.tavg,1,'°C')+' ('+fx(r.tmin,1,'')+'to '+fx(r.tmax,1,'°C')+')','Freezing level: '+(r.fl==null?'–':r.fl<=0?'below sea level':'≈'+(Math.round(r.fl/10)*10).toLocaleString()+' m')]);
+  hover(f,x,r=>['Average: '+fx(r.tavg,1,u('temp'))+' ('+fx(r.tmin,1,'')+'to '+fx(r.tmax,1,u('temp'))+')','Freezing level: '+(r.fl==null?'–':r.fl<=0?'below sea level':'≈'+(Math.round(r.fl/10)*10).toLocaleString()+' '+u('elev'))]);
 }
 function drawWind(){
   const f=frame('f-wind',220,'Pre-Laurel Peak daily average wind and peak gust in km/h with daily wind direction arrows'),x=xs(f),gold=css('--gold'),ink=css('--ink');
-  const y=d3.scaleLinear([0,Math.max(30,d3.max(rows,r=>Math.max(r.g||0,r.w||0)))*1.08],[f.ih,0]).nice();
-  grid(f,y);yaxis(f,y,false,'Wind (km/h)');
+  const y=d3.scaleLinear([0,Math.max(cv.wind(30),d3.max(rows,r=>Math.max(r.g||0,r.w||0)))*1.08],[f.ih,0]).nice();
+  grid(f,y);yaxis(f,y,false,`Wind (${u('wind')})`);
   const cx=r=>x(r.date)+x.bandwidth()/2,red=css('--red');
-  f.g.append('line').attr('x1',0).attr('x2',f.iw).attr('y1',y(24)).attr('y2',y(24)).attr('stroke',red).attr('stroke-width',1.6).attr('stroke-dasharray','6 4');
-  f.g.append('text').attr('x',f.iw+6).attr('y',y(24)).attr('dy','0.35em').style('fill',red).style('font-weight',600).text('24');
+  f.g.append('line').attr('x1',0).attr('x2',f.iw).attr('y1',y(cv.wind(24))).attr('y2',y(cv.wind(24))).attr('stroke',red).attr('stroke-width',1.6).attr('stroke-dasharray','6 4');
+  f.g.append('text').attr('x',f.iw+6).attr('y',y(cv.wind(24))).attr('dy','0.35em').style('fill',red).style('font-weight',600).text(Math.round(cv.wind(24)));
   f.g.append('path').datum(rows).attr('fill','none').attr('stroke',gold).attr('stroke-width',2).attr('stroke-dasharray','7 4').attr('d',d3.line().defined(r=>r.w!=null).x(cx).y(r=>y(r.w)));
   f.g.append('path').datum(rows).attr('fill','none').attr('stroke',gold).attr('stroke-width',1.2).attr('stroke-opacity',.45).attr('stroke-linejoin','round').attr('d',d3.line().defined(r=>r.g!=null).x(cx).y(r=>y(r.g)));
   f.g.append('g').selectAll('path').data(rows.filter(r=>r.g!=null)).join('path').attr('d',d3.symbol(d3.symbolDiamond,36)).attr('transform',r=>`translate(${cx(r)},${y(r.g)})`).attr('fill',gold).attr('fill-opacity',.55);
@@ -259,7 +267,7 @@ function drawWind(){
   a.append('line').attr('y1',7).attr('y2',-3).attr('stroke',ink).attr('stroke-width',1.6).attr('stroke-linecap','round');
   a.append('path').attr('d','M0,-8L3.6,-2L-3.6,-2Z').attr('fill',ink);
   xaxis(f,x);
-  hover(f,x,r=>r.w==null?['No wind data (station gap)']:['Average: '+fx(r.w,1,'km/h')+(r.dir==null?'':' from '+PTS[Math.round(r.dir/22.5)%16]),'Peak gust: '+fx(r.g,0,'km/h'),(r.src?'Source: '+r.src+', ':'')+fx(r.hrs,0,'hourly readings')]);
+  hover(f,x,r=>r.w==null?['No wind data (station gap)']:['Average: '+fx(r.w,1,u('wind'))+(r.dir==null?'':' from '+PTS[Math.round(r.dir/22.5)%16]),'Peak gust: '+fx(r.g,0,u('wind')),(r.src?'Source: '+r.src+', ':'')+fx(r.hrs,0,'hourly readings')]);
 }
 let avs=[],avDays=0;
 const ASP={north:0,northeast:1,east:2,southeast:3,south:4,southwest:5,west:6,northwest:7};
@@ -311,7 +319,7 @@ function drawRose(list){
 }
 function drawAvTable(list){
   const tb=document.querySelector('#avtable tbody');tb.replaceChildren();
-  const fmtLen=(v,unit)=>{const f=feet(v);if(f==null)return '–';return unit==='cm'?Math.round(f*30.48)+' cm':Math.round(f*0.3048).toLocaleString()+' m';};
+  const fmtLen=(v,unit)=>{const f=feet(v);if(f==null)return '–';if(U==='us')return unit==='cm'?(f<2?Math.round(f*12)+' in':(+f.toFixed(1))+' ft'):Math.round(f).toLocaleString()+' ft';return unit==='cm'?Math.round(f*30.48)+' cm':Math.round(f*0.3048).toLocaleString()+' m';};
   if(!list.length){const tr=tb.insertRow();const td=tr.insertCell();td.colSpan=8;td.textContent='No avalanches reported in this period.';return;}
   for(const a of list){
     const tr=tb.insertRow();
@@ -319,7 +327,7 @@ function drawAvTable(list){
     const loc=tr.insertCell();const ln=document.createElement('a');ln.href='https://utahavalanchecenter.org/avalanche/'+a.id;ln.target='_blank';ln.rel='noopener';ln.textContent=a.title.replace(/^Avalanche:\s*/,'');loc.append(ln);
     const area=(a.area||'').split('»').map(x=>x.trim()).filter(x=>x&&x!=='Moab');if(area.length>1){const p=document.createElement('p');p.className='sub';p.textContent=area.slice(0,-1).join(' › ');loc.append(p);}
     tr.insertCell().textContent=a.aspect||'–';
-    const ef=feet(a.elevation);tr.insertCell().textContent=ef==null?'–':Math.round(ef*0.3048).toLocaleString()+' m';
+    const ef=feet(a.elevation);tr.insertCell().textContent=ef==null?'–':U==='us'?Math.round(ef).toLocaleString()+' ft':Math.round(ef*0.3048).toLocaleString()+' m';
     tr.insertCell().textContent=a.trigger||'–';
     const tp=tr.insertCell();tp.textContent=a.type||'–';if(a.problem||a.weak_layer){const p=document.createElement('p');p.className='sub';p.textContent=[a.problem,a.weak_layer].filter(Boolean).join(' · ');tp.append(p);}
     tr.insertCell().textContent=fmtLen(a.depth,'cm');
@@ -331,7 +339,7 @@ function drawAv(){
   const list=avs.filter(a=>!avDays||!last||(parse(last)-parse(a.date))/864e5<avDays);
   drawRose(list);drawAvTable(list);
 }
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{avDays=+b.dataset.days;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawAv();}));
+document.querySelectorAll('#avalanches .seg button').forEach(b=>b.addEventListener('click',()=>{avDays=+b.dataset.days;document.querySelectorAll('#avalanches .seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawAv();}));
 const DG={G:['No rating / normal caution','#c0c0c0'],L:['Low','#50b848'],M:['Moderate','#fff200'],C:['Considerable','#f7941e'],H:['High','#ed1c24'],X:['Extreme','#000000']};
 let danger={};
 function drawDanger(){
@@ -347,6 +355,19 @@ function drawDanger(){
   xaxis(f,x);
   hover(f,x,r=>{const d=danger[r.date];if(!d)return ['No UAC forecast this day'];return bands.map(([k,lab])=>`${lab} treeline: ${DG[d[k]][0]}`);});
 }
+function applyUnits(redraw){
+  rows=raw.map(r=>({...r,dep:cv.snow(r.dep),ch:cv.snow(r.ch),ns:cv.snow(r.ns),swe:cv.water(r.swe),pr:cv.water(r.pr),sc:cv.water(r.sc),sg:cv.water(r.sg),
+    tavg:cv.temp(r.tavg),tmin:cv.temp(r.tmin),tmax:cv.temp(r.tmax),w:cv.wind(r.w),g:cv.wind(r.g),fl:cv.elev(r.fl)}));
+  const last=k=>[...rows].reverse().find(r=>r[k]!=null);
+  const lD=last('dep'),lW=last('w');
+  kpi('k-dep',lD&&Math.round(lD.dep),u('snow'),lD&&fDay(parse(lD.date)));
+  kpi('k-new',Math.round(d3.sum(rows,r=>r.ns||0)),u('snow'));
+  kpi('k-wind',lW&&Math.round(lW.w),u('wind'),lW&&((lW.g==null?'':'gust '+Math.round(lW.g)+' · ')+fDay(parse(lW.date))));
+  document.querySelectorAll('.u').forEach(el=>{el.textContent=el.dataset.k?u(el.dataset.k):(U==='us'?el.dataset.us:el.dataset.m);});
+  document.querySelectorAll('#units button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.units===U));
+  if(redraw)drawAll();
+}
+document.querySelectorAll('#units button').forEach(b=>b.addEventListener('click',()=>{if(U===b.dataset.units)return;U=b.dataset.units;try{localStorage.setItem('lasal-units',U);}catch(e){}if(raw.length)applyUnits(true);}));
 const drawAll=()=>{if(rows.length){drawSnow();drawDanger();drawTemp();drawWind();}drawAv();};
 const kpi=(id,val,unit,tail)=>document.getElementById(id).replaceChildren(val==null?'–':val+' ',Object.assign(document.createElement('small'),{textContent:val==null?'':unit+(tail?' · '+tail:'')}));
 fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
@@ -354,11 +375,8 @@ fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status
   danger=Object.fromEntries((d.danger||[]).map(x=>[x.date,x]));
   avs=(d.avalanches||[]).slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   rows.forEach((r,i)=>{const p=i>0?rows[i-1].dep:null,ps=i>0?rows[i-1].swe:null;r.ch=(r.dep!=null&&p!=null)?r.dep-p:null;r.ns=r.ch==null?null:Math.max(0,r.ch);r.sc=(r.swe!=null&&ps!=null)?Math.round((r.swe-ps)*10)/10:null;r.sg=r.sc==null?null:Math.max(0,r.sc);r.fl=r.tavg==null?null:GB_ELEV+r.tavg*200;});
-  const last=k=>[...rows].reverse().find(r=>r[k]!=null);
-  const lD=last('dep'),lW=last('w');
-  kpi('k-dep',lD&&Math.round(lD.dep),'cm',lD&&fDay(parse(lD.date)));
-  kpi('k-new',Math.round(d3.sum(rows,r=>r.ns||0)),'cm');
-  kpi('k-wind',lW&&Math.round(lW.w),'km/h',lW&&((lW.g==null?'':'gust '+Math.round(lW.g)+' · ')+fDay(parse(lW.date))));
+  raw=rows;
+  applyUnits(false);
   if(d.updated)document.getElementById('asof').textContent='Last updated '+new Date(d.updated).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})+'.';
   drawAll();
   let t;new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(drawAll,80);}).observe(document.querySelector('main'));

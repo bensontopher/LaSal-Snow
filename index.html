@@ -73,13 +73,12 @@ h2{font-size:22px;margin-bottom:6px}
   </section>
 
   <section class="card" id="swe">
-    <h2>Gold Basin: snow water equivalent and density</h2>
+    <h2>Gold Basin: snow water equivalent</h2>
     <div class="leg">
       <span><i class="ln" style="border-width:3px;border-color:var(--blue)"></i>Snow water equivalent (mm)</span>
-      <span><i class="sw" style="background:var(--violet);border-radius:50%"></i>Snowpack density (%, right axis)</span>
     </div>
     <div class="fig" id="f-swe" style="min-height:240px"></div>
-    <p class="note">Snow water equivalent is the depth of water you'd get by melting the snowpack. Density is snow water equivalent ÷ snow depth.</p>
+    <p class="note">Snow water equivalent is the depth of water you'd get by melting the snowpack.</p>
   </section>
 
   <section class="card" id="temp">
@@ -98,6 +97,7 @@ h2{font-size:22px;margin-bottom:6px}
     <div class="leg">
       <span><i class="ln" style="border-top-style:dashed;border-color:var(--gold)"></i>Daily average (km/h)</span>
       <span><i class="sw" style="background:var(--gold);opacity:.55;transform:rotate(45deg);width:8px;height:8px"></i>Peak gust (km/h)</span>
+      <span><i class="ln" style="border-top-style:dashed;border-color:var(--red)"></i>24 km/h</span>
       <span>↑ Direction the wind blew toward</span>
     </div>
     <div class="fig" id="f-wind" style="min-height:220px"></div>
@@ -166,16 +166,14 @@ function drawSnow(){
   hover(f,x,r=>['Estimated new snow: '+fx(r.ns,0,'cm'),'Snow depth: '+fx(r.dep,0,'cm')+(r.ch==null?'':' ('+(r.ch>0?'+':r.ch<0?'−':'±')+Math.abs(Math.round(r.ch))+' cm)'),'Precipitation: '+fx(r.pr,1,'mm'),'Snow water equivalent change: '+(r.sc==null?'–':(r.sc>0?'+':r.sc<0?'−':'±')+Math.abs(r.sc).toFixed(1)+' mm')]);
 }
 function drawSwe(){
-  const f=frame('f-swe',240,'Gold Basin snow water equivalent in mm, with snowpack density in percent on the right axis'),x=xs(f),blue=css('--blue'),violet=css('--violet');
+  const f=frame('f-swe',240,'Gold Basin snow water equivalent in mm'),x=xs(f),blue=css('--blue');
   const y=d3.scaleLinear([0,Math.max(20,d3.max(rows,r=>r.swe||0))*1.08],[f.ih,0]).nice();
-  const y2=d3.scaleLinear([0,Math.max(40,d3.max(rows,r=>r.den||0))*1.08],[f.ih,0]).nice();
-  grid(f,y);yaxis(f,y,false,'SWE (mm)');yaxis(f,y2,true,'Density (%)');
+  grid(f,y);yaxis(f,y,false,'SWE (mm)');
   const cx=r=>x(r.date)+x.bandwidth()/2;
   f.g.append('path').datum(rows).attr('fill',blue).attr('fill-opacity',.12).attr('d',d3.area().defined(r=>r.swe!=null).x(cx).y0(f.ih).y1(r=>y(r.swe)));
   f.g.append('path').datum(rows).attr('fill','none').attr('stroke',blue).attr('stroke-width',3).attr('stroke-linejoin','round').attr('d',d3.line().defined(r=>r.swe!=null).x(cx).y(r=>y(r.swe)));
-  f.g.append('g').selectAll('circle').data(rows.filter(r=>r.den!=null)).join('circle').attr('cx',cx).attr('cy',r=>y2(r.den)).attr('r',3).attr('fill',violet).attr('fill-opacity',.8);
   xaxis(f,x);
-  hover(f,x,r=>['Snow water equivalent: '+fx(r.swe,0,'mm'),'Density: '+fx(r.den,1,'%')]);
+  hover(f,x,r=>['Snow water equivalent: '+fx(r.swe,0,'mm')+(r.sc==null?'':' ('+(r.sc>0?'+':r.sc<0?'−':'±')+Math.abs(r.sc).toFixed(1)+' mm)')]);
 }
 function drawTemp(){
   const f=frame('f-temp',240,'Gold Basin daily average temperature with low-to-high range in °C, with estimated freezing level in metres on the right axis',62),x=xs(f),v=css('--violet'),blue=css('--blue');
@@ -194,9 +192,11 @@ function drawTemp(){
 }
 function drawWind(){
   const f=frame('f-wind',220,'Pre-Laurel Peak daily average wind and peak gust in km/h with daily wind direction arrows'),x=xs(f),gold=css('--gold'),ink=css('--ink');
-  const y=d3.scaleLinear([0,Math.max(20,d3.max(rows,r=>Math.max(r.g||0,r.w||0)))*1.08],[f.ih,0]).nice();
+  const y=d3.scaleLinear([0,Math.max(30,d3.max(rows,r=>Math.max(r.g||0,r.w||0)))*1.08],[f.ih,0]).nice();
   grid(f,y);yaxis(f,y,false,'Wind (km/h)');
-  const cx=r=>x(r.date)+x.bandwidth()/2;
+  const cx=r=>x(r.date)+x.bandwidth()/2,red=css('--red');
+  f.g.append('line').attr('x1',0).attr('x2',f.iw).attr('y1',y(24)).attr('y2',y(24)).attr('stroke',red).attr('stroke-width',1.6).attr('stroke-dasharray','6 4');
+  f.g.append('text').attr('x',f.iw+6).attr('y',y(24)).attr('dy','0.35em').style('fill',red).style('font-weight',600).text('24');
   f.g.append('path').datum(rows).attr('fill','none').attr('stroke',gold).attr('stroke-width',2).attr('stroke-dasharray','7 4').attr('d',d3.line().defined(r=>r.w!=null).x(cx).y(r=>y(r.w)));
   f.g.append('g').selectAll('path').data(rows.filter(r=>r.g!=null)).join('path').attr('d',d3.symbol(d3.symbolDiamond,36)).attr('transform',r=>`translate(${cx(r)},${y(r.g)})`).attr('fill',gold).attr('fill-opacity',.55);
   const a=f.g.append('g').selectAll('g').data(rows.filter(r=>r.dir!=null&&r.w!=null)).join('g').attr('transform',r=>`translate(${cx(r)},${y(r.w)}) rotate(${(r.dir+180)%360})`);

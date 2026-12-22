@@ -71,15 +71,6 @@ h2{font-size:22px;margin-bottom:6px}
     <p class="note">SNOTEL sites don't measure new snowfall directly. "Estimated new snow" is the day's rise in snow depth, so it undercounts when new snow settles the same day and shows nothing on days when settling outweighs snowfall. Precipitation comes from the gauge, which catches rain and snow alike; snow water equivalent gained is the day's rise in water stored in the snowpack. When precipitation is high but the snowpack gains little or nothing, the day was mostly rain (or the snow melted).</p>
   </section>
 
-  <section class="card" id="swe">
-    <h2>Gold Basin: snow water equivalent</h2>
-    <div class="leg">
-      <span><i class="ln" style="border-width:3px;border-color:var(--blue)"></i>Snow water equivalent (mm)</span>
-    </div>
-    <div class="fig" id="f-swe" style="min-height:240px"></div>
-    <p class="note">Snow water equivalent is the depth of water you'd get by melting the snowpack.</p>
-  </section>
-
   <section class="card" id="temp">
     <h2>Gold Basin: temperature and freezing level</h2>
     <div class="leg">
@@ -164,16 +155,6 @@ function drawSnow(){
   xaxis(f,x);
   hover(f,x,r=>['Estimated new snow: '+fx(r.ns,0,'cm'),'Snow depth: '+fx(r.dep,0,'cm')+(r.ch==null?'':' ('+(r.ch>0?'+':r.ch<0?'−':'±')+Math.abs(Math.round(r.ch))+' cm)'),'Precipitation: '+fx(r.pr,1,'mm'),'Snow water equivalent change: '+(r.sc==null?'–':(r.sc>0?'+':r.sc<0?'−':'±')+Math.abs(r.sc).toFixed(1)+' mm')]);
 }
-function drawSwe(){
-  const f=frame('f-swe',240,'Gold Basin snow water equivalent in mm'),x=xs(f),blue=css('--blue');
-  const y=d3.scaleLinear([0,Math.max(20,d3.max(rows,r=>r.swe||0))*1.08],[f.ih,0]).nice();
-  grid(f,y);yaxis(f,y,false,'SWE (mm)');
-  const cx=r=>x(r.date)+x.bandwidth()/2;
-  f.g.append('path').datum(rows).attr('fill',blue).attr('fill-opacity',.12).attr('d',d3.area().defined(r=>r.swe!=null).x(cx).y0(f.ih).y1(r=>y(r.swe)));
-  f.g.append('path').datum(rows).attr('fill','none').attr('stroke',blue).attr('stroke-width',3).attr('stroke-linejoin','round').attr('d',d3.line().defined(r=>r.swe!=null).x(cx).y(r=>y(r.swe)));
-  xaxis(f,x);
-  hover(f,x,r=>['Snow water equivalent: '+fx(r.swe,0,'mm')+(r.sc==null?'':' ('+(r.sc>0?'+':r.sc<0?'−':'±')+Math.abs(r.sc).toFixed(1)+' mm)')]);
-}
 function drawTemp(){
   const f=frame('f-temp',240,'Gold Basin daily average temperature with low-to-high range in °C, with estimated freezing level in metres on the right axis',62),x=xs(f),v=css('--violet'),blue=css('--blue');
   const y=d3.scaleLinear([Math.min(-2,d3.min(rows,r=>r.tmin??99)),Math.max(2,d3.max(rows,r=>r.tmax??-99))],[f.ih,0]).nice();
@@ -204,7 +185,7 @@ function drawWind(){
   xaxis(f,x);
   hover(f,x,r=>r.w==null?['No wind data (station gap)']:['Average: '+fx(r.w,1,'km/h')+(r.dir==null?'':' from '+PTS[Math.round(r.dir/22.5)%16]),'Peak gust: '+fx(r.g,0,'km/h'),(r.src?'Source: '+r.src+', ':'')+fx(r.hrs,0,'hourly readings')]);
 }
-const drawAll=()=>{if(rows.length){drawSnow();drawSwe();drawTemp();drawWind();}};
+const drawAll=()=>{if(rows.length){drawSnow();drawTemp();drawWind();}};
 const kpi=(id,val,unit,tail)=>document.getElementById(id).replaceChildren(val==null?'–':val+' ',Object.assign(document.createElement('small'),{textContent:val==null?'':unit+(tail?' · '+tail:'')}));
 fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
   rows=d.rows.map(r=>({date:r.date,dep:r.gb_depth_cm,swe:r.gb_swe_mm,pr:r.gb_prcp_mm,tavg:r.gb_tavg_c,tmax:r.gb_tmax_c,tmin:r.gb_tmin_c,den:r.gb_density_pct,w:r.lsl_wind_kmh,g:r.lsl_gust_kmh,dir:r.lsl_wdir_deg,hrs:r.lsl_hours,src:r.lsl_src})).sort((a,b)=>a.date<b.date?-1:1);
@@ -217,7 +198,7 @@ fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status
   if(d.updated)document.getElementById('asof').textContent='Last updated '+new Date(d.updated).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})+'.';
   drawAll();
   let t;new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(drawAll,80);}).observe(document.querySelector('main'));
-}).catch(e=>{for(const id of ['f-snow','f-swe','f-temp','f-wind']){const el=document.getElementById(id);el.replaceChildren();const p=document.createElement('p');p.className='err';p.textContent='Couldn’t load the data. Try reloading the page.';el.append(p);}});
+}).catch(e=>{for(const id of ['f-snow','f-temp','f-wind']){const el=document.getElementById(id);el.replaceChildren();const p=document.createElement('p');p.className='err';p.textContent='Couldn’t load the data. Try reloading the page.';el.append(p);}});
 }
 </script>
 </body>

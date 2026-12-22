@@ -8,6 +8,8 @@ Adds the latest complete days (America/Denver) to data.json:
     and speed-weighted direction from hourly readings. Tried first from MesoWest
     (University of Utah); if MesoWest has no usable data, from the US National
     Weather Service API, which carries the same station.
+  - Gold Basin weather station GOLDB (Friends of the La Sal Avalanche Center): the day's lowest snow surface
+    temperature and lowest dew point, from MesoWest, or the dew point from the NWS API if MesoWest has none.
   - Reported avalanches in the Moab region from the Utah Avalanche Center's public list
     (utahavalanchecenter.org/avalanches/moab), with each one's details page.
   - Daily avalanche danger above, near and below treeline, read from the danger rose on each
@@ -184,6 +186,89 @@ def lsl_wind(day):
     except Exception as e:
         print(f"{day}: NWS failed ({e})")
     return None
+
+
+# ---------- Gold Basin weather station (GOLDB): snow surface temperature and dew point ----------
+# GOLDB is a separate station beside the SNOTEL site (Friends of the La Sal Avalanche Center / UAC). It measures the snow
+# surface temperature with an infrared sensor, plus dew point. The page uses the day's lowest surface temperature for its
+# faceting index, or the day's lowest dew point when the surface reading isn't available.
+GOLDB_MW = ("https://mesowest.utah.edu/cgi-bin/droman/meso_table_mesodyn.cgi?stn=GOLDB&unit=1"
+            "&time=LOCAL&order=1&year1={y}&month1={m}&day1={d}&hour1=00&hours=24&past=1")
+GOLDB_NWS = "https://api.weather.gov/stations/GOLDB/observations?start={s}&end={e}"
+
+
+def goldb_mesowest(day):
+    """Hourly (dew point, surface temp) in deg C for one local day from MesoWest's table."""
+    nxt = day + dt.timedelta(days=1)
+    page = fetch(GOLDB_MW.format(y=nxt.year, m=nxt.month, d=nxt.day))
+    txt = re.sub(r"<[^>]+>", " ", page)
+    m = re.search(r"Tabular Listing.*?to (\d+)/(\d+)/(\d+) (\d+):", txt, re.S)
+    if not m:
+        return []
+    cur = dt.date(int(m.group(3)), int(m.group(1)), int(m.group(2)))
+    rows = [[html.unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, re.S)]
+            for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", page, re.S)]
+    hi = next((i for i, r in enumerate(rows) if r and r[0].startswith("Time")), None)
+    if hi is None:
+        return []
+    hdr = [re.sub(r"\s+", " ", h) for h in rows[hi]]
+    if not any("C" in h for h in hdr if h.startswith("Dew Point")):
+        raise RuntimeError("GOLDB table is not in deg C")
+    iD = next((i for i, h in enumerate(hdr) if h.startswith("Dew Point")), None)
+    iS = next((i for i, h in enumerate(hdr) if h.startswith("Surface Temp")), None)
+    num = lambda c: float(c) if re.match(r"^-?\d+(\.\d+)?$", c) else None
+    out, prev = [], None
+    for r in rows[hi + 1:]:
+        mm = re.match(r"^(\d+):(\d+)$", r[0] if r else "")
+        if not mm:
+            continue
+        h = int(mm.group(1))
+        if prev is not None and h > prev:
+            cur -= dt.timedelta(days=1)
+        prev = h
+        if cur == day:
+            out.append((num(r[iD]) if iD is not None and iD < len(r) else None,
+                        num(r[iS]) if iS is not None and iS < len(r) else None))
+    return out
+
+
+def goldb_nws(day):
+    """Hourly dew points in deg C for one local day from the National Weather Service API."""
+    s = dt.datetime.combine(day, dt.time(0), DEN).astimezone(dt.timezone.utc)
+    e = s + dt.timedelta(days=1)
+    f = lambda t: t.strftime("%Y-%m-%dT%H:%M:%SZ")
+    j = json.loads(fetch(GOLDB_NWS.format(s=f(s), e=f(e)), accept="application/geo+json"))
+    out = []
+    for ft in j.get("features", []):
+        dp = ft["properties"].get("dewpoint") or {}
+        if dp.get("unitCode") not in (None, "wmoUnit:degC"):
+            raise RuntimeError(f"NWS dew point unit changed: {dp.get('unitCode')}")
+        out.append(dp.get("value"))
+    return [v for v in out if v is not None]
+
+
+def goldb_day(day):
+    """{'goldb_tsfc_min_c', 'goldb_td_min_c'} for one day, or None if neither source has enough readings."""
+    res = {}
+    try:
+        obs = goldb_mesowest(day)
+        sfc = [s for d, s in obs if s is not None and -60 < s < 40]
+        dew = [d for d, s in obs if d is not None and -60 < d < 40]
+        if len(sfc) >= 12:
+            res["goldb_tsfc_min_c"] = round(min(sfc), 1)
+        if len(dew) >= 12:
+            res["goldb_td_min_c"] = round(min(dew), 1)
+    except Exception as e:
+        print(f"{day}: GOLDB MesoWest failed ({e}); trying NWS for dew point")
+    if "goldb_td_min_c" not in res:
+        try:
+            dew = [d for d in goldb_nws(day) if -60 < d < 40]
+            if len(dew) >= 12:
+                res["goldb_td_min_c"] = round(min(dew), 1)
+        except Exception as e:
+            print(f"{day}: GOLDB NWS failed ({e})")
+    return res or None
+
 
 
 # ---------- Utah Avalanche Center: reported avalanches (Moab region) ----------
@@ -448,6 +533,10 @@ def main():
             for c, v in g.items():
                 if v is not None:
                     row[c] = float(v)
+        if row.get("goldb_tsfc_min_c") is None and (today - d).days <= 6:
+            g2 = goldb_day(d)
+            if g2:
+                row.update(g2)
         if row.get("lsl_wind_kmh") is None and (today - d).days <= 6:
             w = lsl_wind(d)
             if w:

@@ -452,8 +452,8 @@ function drawMap(){
     m.bindTooltip(fDay(parse(a.date))+' · '+tlab(k));
     avLayer.addLayer(m);
   }
-  if(!avFitted&&located.length){avMap.fitBounds(L.latLngBounds(located.map(a=>[a.lat,a.lng])).pad(.25),{maxZoom:14});avFitted=true;}
   avMap.invalidateSize();
+  if(!avFitted&&located.length&&el.clientWidth>0){avMap.fitBounds(L.latLngBounds(located.map(a=>[a.lat,a.lng])),{padding:[40,40],maxZoom:15});avFitted=true;}
   const used=TYPES.filter(t=>located.some(a=>tkey(a)===t[0]));
   document.getElementById('avmap-leg').replaceChildren(...used.map(t=>{const s=document.createElement('span');const i=document.createElement('i');i.className='sw';i.style.cssText='border-radius:50%;background:var('+t[2]+')';const tx=document.createElement('span');tx.textContent=t[1];s.append(i,tx);return s;}));
   const miss=avs.length-located.length;

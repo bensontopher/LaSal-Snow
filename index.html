@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Sal Mountains snow tracker 2026–27</title>
+<meta name="description" content="Daily snow, temperature and wind for the La Sal Mountains near Moab, Utah, for the 2026–27 season: Gold Basin SNOTEL snow depth, snow water equivalent, precipitation and temperature with an estimated freezing level, and ridgetop wind from Pre-Laurel Peak. Metric units.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500&display=swap');
+:root{color-scheme:light dark;--bg:#f8f7f4;--panel:#ffffff;--ink:#1d1a17;--mute:#635c55;--line:#e4dfd8;--grid:#efebe5;--blue:#1f6fd1;--teal:#0f9a8a;--orange:#d0602a;--violet:#6a4ce2;--gold:#c98a00;--red:#c4362c;--slate:#6b7c8c;--sand:#b5652e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#13110f;--panel:#1c1916;--ink:#efe9e2;--mute:#a69d93;--line:#332e29;--grid:#26221e;--blue:#5aa2f0;--teal:#3cc8b4;--orange:#f08a52;--violet:#9c8af0;--gold:#e6b23c;--red:#ff6b5e;--slate:#9aaabb;--sand:#e09a63}}
+:root[data-theme=dark]{--bg:#13110f;--panel:#1c1916;--ink:#efe9e2;--mute:#a69d93;--line:#332e29;--grid:#26221e;--blue:#5aa2f0;--teal:#3cc8b4;--orange:#f08a52;--violet:#9c8af0;--gold:#e6b23c;--red:#ff6b5e;--slate:#9aaabb;--sand:#e09a63}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:'Barlow Semi Condensed',Barlow,sans-serif;font-weight:600;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+h1{font-size:clamp(32px,5vw,48px);text-wrap:balance}
+.sub{color:var(--mute);margin:6px 0 0}
+.elev{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--sand);background:var(--panel);border-radius:0 8px 8px 0;font-size:15px;max-width:76ch}
+.elev a{color:var(--blue)}
+.top{margin-bottom:20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 20px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi span{display:block;color:var(--mute);font-size:14px}
+.big{font-size:clamp(30px,4vw,40px);font-variant-numeric:tabular-nums}
+.big small{font-size:18px;color:var(--mute);font-weight:500}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:clamp(14px,2vw,22px);margin-bottom:16px}
+h2{font-size:22px;margin-bottom:6px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:0 0 8px}
+.leg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sw{width:11px;height:11px;border-radius:2px;display:inline-block}
+.ln{width:18px;border-top:2px solid;display:inline-block}
+.fig{position:relative;width:100%}
+.fig svg{display:block;width:100%;overflow:visible}
+.fig text{fill:var(--mute);font:13px Barlow,sans-serif}
+.fig .ax path,.fig .ax line{stroke:var(--line)}
+.fig .gr line{stroke:var(--grid)}
+.fig .xax .tick line{stroke:var(--mute);stroke-opacity:.7}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.14);border-radius:8px;padding:7px 10px;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums;display:none;z-index:2}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+.err{color:var(--orange);padding:20px 0}
+.credits{font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
+.credits p{margin:6px 0}
+.credits a{color:var(--blue)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <h1>La Sal Mountains snow tracker, 2026–27</h1>
+    <p class="sub">Daily snow, temperature and wind in the La Sal Mountains near Moab, Utah, from the Gold Basin SNOTEL site (3,069 m / 10,070 ft) and the Pre-Laurel Peak wind station (3,568 m / 11,706 ft). Updated every morning. <span id="asof"></span></p>
+    <p class="elev"><b>Not an avalanche forecast.</b> These are readings from two points in the range. For avalanche conditions, read the <a href="https://utahavalanchecenter.org/forecast/moab">Utah Avalanche Center's Moab forecast</a>.</p>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span>Gold Basin snow depth now</span><div class="big" id="k-dep">–</div></div>
+    <div class="kpi"><span>Gold Basin snow water equivalent</span><div class="big" id="k-swe">–</div></div>
+    <div class="kpi"><span>Estimated new snow since Oct 1</span><div class="big" id="k-new">–</div></div>
+    <div class="kpi"><span>Pre-Laurel wind, latest day</span><div class="big" id="k-wind">–</div></div>
+  </div>
+
+  <section class="card" id="snow">
+    <h2>Gold Basin (3,069 m): snow and precipitation</h2>
+    <div class="leg">
+      <span><i class="sw" style="background:var(--teal)"></i>Estimated new snow (cm)</span>
+      <span><i class="sw" style="background:var(--slate);opacity:.45;border-top:2px solid var(--slate)"></i>Snow depth (cm)</span>
+      <span><i class="ln" style="border-top-style:dotted;border-color:var(--orange)"></i>Precipitation (mm, right axis)</span>
+    </div>
+    <div class="fig" id="f-snow" style="min-height:300px"></div>
+    <p class="note">SNOTEL sites don't measure new snowfall directly. "Estimated new snow" is the day's rise in snow depth, so it undercounts when new snow settles the same day and shows nothing on days when settling outweighs snowfall.</p>
+  </section>
+
+  <section class="card" id="swe">
+    <h2>Gold Basin: snow water equivalent and density</h2>
+    <div class="leg">
+      <span><i class="ln" style="border-width:3px;border-color:var(--blue)"></i>Snow water equivalent (mm)</span>
+      <span><i class="sw" style="background:var(--violet);border-radius:50%"></i>Snowpack density (%, right axis)</span>
+    </div>
+    <div class="fig" id="f-swe" style="min-height:240px"></div>
+    <p class="note">Snow water equivalent is the depth of water you'd get by melting the snowpack. Density is snow water equivalent ÷ snow depth.</p>
+  </section>
+
+  <section class="card" id="temp">
+    <h2>Gold Basin: temperature and freezing level</h2>
+    <div class="leg">
+      <span><i class="ln" style="border-color:var(--violet)"></i>Daily average (°C)</span>
+      <span><i class="sw" style="background:var(--violet);opacity:.3"></i>Low to high</span>
+      <span><i class="ln" style="border-width:3px;border-color:var(--blue)"></i>Estimated freezing level (m, right axis)</span>
+    </div>
+    <div class="fig" id="f-temp" style="min-height:240px"></div>
+    <p class="note">Freezing level = 3,069 m + Gold Basin's daily average temperature × 200 m (a lapse rate of 1 °C per 200 m). It's an estimate from one station's daily average, not a measurement; days when it falls below sea level are drawn at 0 m.</p>
+  </section>
+
+  <section class="card" id="wind">
+    <h2>Pre-Laurel Peak (3,568 m): wind</h2>
+    <div class="leg">
+      <span><i class="ln" style="border-top-style:dashed;border-color:var(--gold)"></i>Daily average (km/h)</span>
+      <span><i class="sw" style="background:var(--gold);opacity:.55;transform:rotate(45deg);width:8px;height:8px"></i>Peak gust (km/h)</span>
+      <span>↑ Direction the wind blew toward</span>
+    </div>
+    <div class="fig" id="f-wind" style="min-height:220px"></div>
+    <p class="note">Arrows are a speed-weighted average of the hourly wind directions. Days with fewer than 12 hourly readings are left blank.</p>
+  </section>
+
+  <footer class="credits">
+    <p><b>Data credits.</b> Gold Basin: <a href="https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=1304">USDA NRCS SNOTEL site Gold Basin (1304)</a>, 10,070 ft. Snow depth, snow water equivalent, daily precipitation, temperature and density are NRCS daily values, converted to metric. Precipitation and temperature days run midnight to midnight Pacific Standard Time, as NRCS reports them.</p>
+    <p>Pre-Laurel Peak: weather station LSL (data courtesy of the Friends of the La Sal Avalanche Center), from <a href="https://mesowest.utah.edu/">MesoWest</a> (University of Utah) and the <a href="https://www.weather.gov/documentation/services-web-api">National Weather Service API</a>. Daily values are computed from hourly readings over Mountain Time days.</p>
+  </footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+{
+const parse=d3.utcParse('%Y-%m-%d'),fDay=d3.utcFormat('%b %-d'),fLong=d3.utcFormat('%a %b %-d, %Y');
+const PTS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fx=(v,d,u)=>v==null?'–':(d?v.toFixed(d):String(Math.round(v)))+' '+u;
+const GB_ELEV=3069;
+let rows=[];
+
+function frame(id,h,label,mr=46){
+  const el=document.getElementById(id);el.replaceChildren();
+  const W=Math.max(280,el.clientWidth),m={l:46,r:mr,t:10,b:26};
+  const svg=d3.select(el).append('svg').attr('width',W).attr('height',h).attr('viewBox',`0 0 ${W} ${h}`).attr('role','img').attr('aria-label',label);
+  const tip=d3.select(el).append('div').attr('class','tip');
+  return {el,svg,tip,W,m,iw:W-m.l-m.r,ih:h-m.t-m.b,g:svg.append('g').attr('transform',`translate(${m.l},${m.t})`)};
+}
+const xs=f=>d3.scaleBand(rows.map(r=>r.date),[0,f.iw]).paddingInner(.15).paddingOuter(.1);
+function xaxis(f,x){
+  const s=x.step(),days=s*5>=48?[1,5,10,15,20,25]:(s*10>=48?[1,10,20]:[1,15]),lab=k=>days.includes(+k.slice(8));
+  const g=f.g.append('g').attr('class','ax xax').attr('transform',`translate(0,${f.ih})`)
+    .call(d3.axisBottom(x).tickSizeOuter(0).tickSize(5).tickFormat(k=>lab(k)?fDay(parse(k)):''));
+  g.selectAll('.tick').filter(lab).select('line').attr('y2',9).style('stroke-opacity',1);
+}
+function yaxis(f,y,right,title){
+  f.g.append('g').attr('class','ax').attr('transform',right?`translate(${f.iw},0)`:null).call((right?d3.axisRight(y):d3.axisLeft(y)).ticks(5).tickSizeOuter(0));
+  f.g.append('text').attr('text-anchor','middle').attr('transform',`translate(${right?f.iw+f.m.r-8:-36},${f.ih/2}) rotate(-90)`).text(title);
+}
+const grid=(f,y)=>f.g.append('g').attr('class','gr').call(d3.axisLeft(y).ticks(5).tickSize(-f.iw).tickFormat('')).call(g=>g.select('.domain').remove());
+function hover(f,x,lines){
+  const st=x.step();
+  f.g.append('g').selectAll('rect').data(rows).join('rect')
+    .attr('x',r=>x(r.date)-st*x.paddingInner()/2).attr('width',st).attr('height',f.ih).attr('fill','transparent')
+    .on('pointerenter',(e,r)=>{
+      f.tip.style('display','block').selectAll('div').data([fLong(parse(r.date)),...lines(r)]).join('div').text(d=>d).style('font-weight',(d,i)=>i?400:600);
+      const px=f.m.l+x(r.date)+x.bandwidth()/2,tw=f.tip.node().offsetWidth;let left=px+12;if(left+tw>f.W)left=px-12-tw;
+      f.tip.style('left',Math.max(0,left)+'px').style('top',f.m.t+'px');
+    }).on('pointerleave',()=>f.tip.style('display','none'));
+}
+function drawSnow(){
+  const f=frame('f-snow',300,'Gold Basin daily estimated new snow and snow depth in cm, with daily precipitation in mm on the right axis'),x=xs(f),teal=css('--teal'),slate=css('--slate'),orange=css('--orange');
+  const y=d3.scaleLinear([0,Math.max(10,d3.max(rows,r=>Math.max(r.ns||0,r.dep||0)))*1.08],[f.ih,0]).nice();
+  const y2=d3.scaleLinear([0,Math.max(5,d3.max(rows,r=>r.pr||0))*1.08],[f.ih,0]).nice();
+  grid(f,y);yaxis(f,y,false,'Snow (cm)');yaxis(f,y2,true,'Precip (mm)');
+  const cx=r=>x(r.date)+x.bandwidth()/2,def=r=>r.dep!=null,bw=x.bandwidth()*.7,bo=x.bandwidth()*.15;
+  f.g.append('path').datum(rows).attr('fill',slate).attr('fill-opacity',.2).attr('d',d3.area().defined(def).x(cx).y0(f.ih).y1(r=>y(r.dep)));
+  f.g.append('g').selectAll('rect').data(rows.filter(r=>r.ns>0)).join('rect').attr('x',r=>x(r.date)+bo).attr('width',bw).attr('y',r=>y(r.ns)).attr('height',r=>f.ih-y(r.ns)).attr('rx',1.5).attr('fill',teal);
+  f.g.append('path').datum(rows).attr('fill','none').attr('stroke',slate).attr('stroke-width',2.2).attr('stroke-linejoin','round').attr('d',d3.line().defined(def).x(cx).y(r=>y(r.dep)));
+  f.g.append('path').datum(rows).attr('fill','none').attr('stroke',orange).attr('stroke-width',2).attr('stroke-dasharray','2 3').attr('stroke-linecap','round').attr('d',d3.line().defined(r=>r.pr!=null).x(cx).y(r=>y2(r.pr)));
+  f.g.append('g').selectAll('circle').data(rows.filter(r=>r.pr!=null)).join('circle').attr('cx',cx).attr('cy',r=>y2(r.pr)).attr('r',2.5).attr('fill',orange);
+  xaxis(f,x);
+  hover(f,x,r=>['Estimated new snow: '+fx(r.ns,0,'cm'),'Snow depth: '+fx(r.dep,0,'cm')+(r.ch==null?'':' ('+(r.ch>0?'+':r.ch<0?'−':'±')+Math.abs(Math.round(r.ch))+' cm)'),'Precipitation: '+fx(r.pr,1,'mm')]);
+}
+function drawSwe(){
+  const f=frame('f-swe',240,'Gold Basin snow water equivalent in mm, with snowpack density in percent on the right axis'),x=xs(f),blue=css('--blue'),violet=css('--violet');
+  const y=d3.scaleLinear([0,Math.max(20,d3.max(rows,r=>r.swe||0))*1.08],[f.ih,0]).nice();
+  const y2=d3.scaleLinear([0,Math.max(40,d3.max(rows,r=>r.den||0))*1.08],[f.ih,0]).nice();
+  grid(f,y);yaxis(f,y,false,'SWE (mm)');yaxis(f,y2,true,'Density (%)');
+  const cx=r=>x(r.date)+x.bandwidth()/2;
+  f.g.append('path').datum(rows).attr('fill',blue).attr('fill-opacity',.12).attr('d',d3.area().defined(r=>r.swe!=null).x(cx).y0(f.ih).y1(r=>y(r.swe)));
+  f.g.append('path').datum(rows).attr('fill','none').attr('stroke',blue).attr('stroke-width',3).attr('stroke-linejoin','round').attr('d',d3.line().defined(r=>r.swe!=null).x(cx).y(r=>y(r.swe)));
+  f.g.append('g').selectAll('circle').data(rows.filter(r=>r.den!=null)).join('circle').attr('cx',cx).attr('cy',r=>y2(r.den)).attr('r',3).attr('fill',violet).attr('fill-opacity',.8);
+  xaxis(f,x);
+  hover(f,x,r=>['Snow water equivalent: '+fx(r.swe,0,'mm'),'Density: '+fx(r.den,1,'%')]);
+}
+function drawTemp(){
+  const f=frame('f-temp',240,'Gold Basin daily average temperature with low-to-high range in °C, with estimated freezing level in metres on the right axis',62),x=xs(f),v=css('--violet'),blue=css('--blue');
+  const y=d3.scaleLinear([Math.min(-2,d3.min(rows,r=>r.tmin??99)),Math.max(2,d3.max(rows,r=>r.tmax??-99))],[f.ih,0]).nice();
+  grid(f,y);yaxis(f,y,false,'Temp (°C)');
+  const y3=d3.scaleLinear([0,Math.max(4000,d3.max(rows,r=>r.fl??0))*1.03],[f.ih,0]).nice();
+  yaxis(f,y3,true,'Freezing level (m)');
+  f.g.append('line').attr('x2',f.iw).attr('y1',y(0)).attr('y2',y(0)).attr('stroke',css('--mute')).attr('stroke-opacity',.5);
+  const cx=r=>x(r.date)+x.bandwidth()/2;
+  f.g.append('path').datum(rows).attr('fill',v).attr('fill-opacity',.18).attr('d',d3.area().defined(r=>r.tmin!=null&&r.tmax!=null).x(cx).y0(r=>y(r.tmin)).y1(r=>y(r.tmax)));
+  f.g.append('path').datum(rows).attr('fill','none').attr('stroke',v).attr('stroke-width',2).attr('d',d3.line().defined(r=>r.tavg!=null).x(cx).y(r=>y(r.tavg)));
+  f.g.append('path').datum(rows).attr('fill','none').attr('stroke',blue).attr('stroke-width',3).attr('stroke-linejoin','round').attr('d',d3.line().defined(r=>r.fl!=null).x(cx).y(r=>y3(Math.max(0,r.fl))));
+  f.g.append('g').selectAll('circle').data(rows.filter(r=>r.fl!=null)).join('circle').attr('cx',cx).attr('cy',r=>y3(Math.max(0,r.fl))).attr('r',2.5).attr('fill',blue);
+  xaxis(f,x);
+  hover(f,x,r=>['Average: '+fx(r.tavg,1,'°C')+' ('+fx(r.tmin,1,'')+'to '+fx(r.tmax,1,'°C')+')','Freezing level: '+(r.fl==null?'–':r.fl<=0?'below sea level':'≈'+(Math.round(r.fl/10)*10).toLocaleString()+' m')]);
+}
+function drawWind(){
+  const f=frame('f-wind',220,'Pre-Laurel Peak daily average wind and peak gust in km/h with daily wind direction arrows'),x=xs(f),gold=css('--gold'),ink=css('--ink');
+  const y=d3.scaleLinear([0,Math.max(20,d3.max(rows,r=>Math.max(r.g||0,r.w||0)))*1.08],[f.ih,0]).nice();
+  grid(f,y);yaxis(f,y,false,'Wind (km/h)');
+  const cx=r=>x(r.date)+x.bandwidth()/2;
+  f.g.append('path').datum(rows).attr('fill','none').attr('stroke',gold).attr('stroke-width',2).attr('stroke-dasharray','7 4').attr('d',d3.line().defined(r=>r.w!=null).x(cx).y(r=>y(r.w)));
+  f.g.append('g').selectAll('path').data(rows.filter(r=>r.g!=null)).join('path').attr('d',d3.symbol(d3.symbolDiamond,36)).attr('transform',r=>`translate(${cx(r)},${y(r.g)})`).attr('fill',gold).attr('fill-opacity',.55);
+  const a=f.g.append('g').selectAll('g').data(rows.filter(r=>r.dir!=null&&r.w!=null)).join('g').attr('transform',r=>`translate(${cx(r)},${y(r.w)}) rotate(${(r.dir+180)%360})`);
+  a.append('line').attr('y1',7).attr('y2',-3).attr('stroke',ink).attr('stroke-width',1.6).attr('stroke-linecap','round');
+  a.append('path').attr('d','M0,-8L3.6,-2L-3.6,-2Z').attr('fill',ink);
+  xaxis(f,x);
+  hover(f,x,r=>r.w==null?['No wind data (station gap)']:['Average: '+fx(r.w,1,'km/h')+(r.dir==null?'':' from '+PTS[Math.round(r.dir/22.5)%16]),'Peak gust: '+fx(r.g,0,'km/h'),(r.src?'Source: '+r.src+', ':'')+fx(r.hrs,0,'hourly readings')]);
+}
+const drawAll=()=>{if(rows.length){drawSnow();drawSwe();drawTemp();drawWind();}};
+const kpi=(id,val,unit,tail)=>document.getElementById(id).replaceChildren(val==null?'–':val+' ',Object.assign(document.createElement('small'),{textContent:val==null?'':unit+(tail?' · '+tail:'')}));
+fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
+  rows=d.rows.map(r=>({date:r.date,dep:r.gb_depth_cm,swe:r.gb_swe_mm,pr:r.gb_prcp_mm,tavg:r.gb_tavg_c,tmax:r.gb_tmax_c,tmin:r.gb_tmin_c,den:r.gb_density_pct,w:r.lsl_wind_kmh,g:r.lsl_gust_kmh,dir:r.lsl_wdir_deg,hrs:r.lsl_hours,src:r.lsl_src})).sort((a,b)=>a.date<b.date?-1:1);
+  rows.forEach((r,i)=>{const p=i>0?rows[i-1].dep:null;r.ch=(r.dep!=null&&p!=null)?r.dep-p:null;r.ns=r.ch==null?null:Math.max(0,r.ch);r.fl=r.tavg==null?null:GB_ELEV+r.tavg*200;});
+  const last=k=>[...rows].reverse().find(r=>r[k]!=null);
+  const lD=last('dep'),lS=last('swe'),lW=last('w');
+  kpi('k-dep',lD&&Math.round(lD.dep),'cm',lD&&fDay(parse(lD.date)));
+  kpi('k-swe',lS&&Math.round(lS.swe),'mm',lS&&fDay(parse(lS.date)));
+  kpi('k-new',Math.round(d3.sum(rows,r=>r.ns||0)),'cm');
+  kpi('k-wind',lW&&Math.round(lW.w),'km/h',lW&&((lW.g==null?'':'gust '+Math.round(lW.g)+' · ')+fDay(parse(lW.date))));
+  if(d.updated)document.getElementById('asof').textContent='Last updated '+new Date(d.updated).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})+'.';
+  drawAll();
+  let t;new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(drawAll,80);}).observe(document.querySelector('main'));
+}).catch(e=>{for(const id of ['f-snow','f-swe','f-temp','f-wind']){const el=document.getElementById(id);el.replaceChildren();const p=document.createElement('p');p.className='err';p.textContent='Couldn’t load the data. Try reloading the page.';el.append(p);}});
+}
+</script>
+</body>
+</html>

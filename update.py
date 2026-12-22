@@ -10,6 +10,8 @@ Adds the latest complete days (America/Denver) to data.json:
     Weather Service API, which carries the same station.
   - Reported avalanches in the Moab region from the Utah Avalanche Center's public list
     (utahavalanchecenter.org/avalanches/moab), with each one's details page.
+  - Daily avalanche danger above, near and below treeline, read from the danger rose on each
+    day's UAC Moab forecast (the highest rating among the 8 aspects in each band).
 
 Run by .github/workflows/update.yml every morning (Mountain time).
 Safety: the script only appends contiguous days, refreshes Gold Basin values for the
@@ -257,6 +259,155 @@ def update_avalanches(data):
     return False
 
 
+
+# ---------- Utah Avalanche Center: daily danger by elevation (Moab forecast rose) ----------
+# Each forecast page carries a danger rose picture (8 aspects x 3 elevation bands). The colours
+# are UAC's danger scale; the band's danger here is the highest of its 8 aspects.
+DANGER_RGB = {"G": (192, 192, 192), "L": (80, 184, 72), "M": (255, 242, 0), "C": (247, 148, 30),
+              "H": (237, 28, 36), "X": (0, 0, 0)}
+DANGER_ORDER = "GLMCHX"  # G = gray on UAC's rose (no rating: little or no snow / normal caution)
+MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+          "October", "November", "December"]
+
+
+def fetch_bytes(url, tries=3):
+    last = None
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=60) as r:
+                return r.read()
+        except Exception as e:
+            last = e
+            time.sleep(5 * (i + 1))
+    raise RuntimeError(f"Could not fetch {url}: {last}")
+
+
+def png_rgb(data):
+    """Minimal PNG reader (8-bit, non-interlaced; grey, RGB, palette or RGBA). Returns (w, h, pixel fn)."""
+    import struct, zlib
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG")
+    p, idat, plte = 8, b"", None
+    while p < len(data):
+        n, typ = struct.unpack(">I4s", data[p:p + 8])
+        body = data[p + 8:p + 8 + n]
+        if typ == b"IHDR":
+            w, h, depth, ctype, _, _, inter = struct.unpack(">IIBBBBB", body)
+        elif typ == b"PLTE":
+            plte = body
+        elif typ == b"IDAT":
+            idat += body
+        p += 12 + n
+    if depth != 8 or inter:
+        raise ValueError(f"unsupported PNG (depth {depth}, interlace {inter})")
+    bpp = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[ctype]
+    raw, stride = zlib.decompress(idat), w * bpp
+    out, prev, i = bytearray(), bytearray(stride), 0
+    for _ in range(h):
+        f, line = raw[i], bytearray(raw[i + 1:i + 1 + stride])
+        i += 1 + stride
+        for x in range(stride):
+            a = line[x - bpp] if x >= bpp else 0
+            b = prev[x]
+            c = prev[x - bpp] if x >= bpp else 0
+            if f == 1:
+                line[x] = (line[x] + a) & 255
+            elif f == 2:
+                line[x] = (line[x] + b) & 255
+            elif f == 3:
+                line[x] = (line[x] + (a + b) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        out += line
+        prev = line
+
+    def px(x, y):
+        k = (y * w + x) * bpp
+        if ctype == 3:
+            j = out[k] * 3
+            return tuple(plte[j:j + 3])
+        if ctype in (0, 4):
+            return (out[k],) * 3
+        return tuple(out[k:k + 3])
+    return w, h, px
+
+
+def rose_cells(png):
+    """24 danger codes: above treeline N..NW, then near treeline, then below treeline."""
+    w, h, px = png_rgb(png)
+    if (w, h) != (400, 440):
+        raise ValueError(f"danger rose is {w}x{h}, expected 400x440")
+    tiers = [(200, 160, 53, 44), (200, 167.5, 89, 81.5), (200, 179, 140, 128)]  # above, near, below
+    rnd = lambda v: int(math.floor(v + 0.5))
+
+    def pt(t, a, f):
+        return t[0] + f * t[2] * math.sin(a), t[1] - f * t[3] * math.cos(a)
+    cells = []
+    for b in range(3):
+        for i in range(8):
+            a = i * math.pi / 4
+            if b == 0:
+                x, y = pt(tiers[0], a, 0.55)
+            else:
+                (x0, y0), (x1, y1) = pt(tiers[b - 1], a, 1), pt(tiers[b], a, 1)
+                x, y = (x0 + x1) / 2, (y0 + y1) / 2
+            votes = {}
+            for dx in (-2, 0, 2):
+                for dy in (-2, 0, 2):
+                    c = px(rnd(x + dx), rnd(y + dy))
+                    votes[c] = votes.get(c, 0) + 1
+            rgb = max(votes, key=votes.get)
+            code, dist = min(((k, sum((p - q) ** 2 for p, q in zip(rgb, v))) for k, v in DANGER_RGB.items()),
+                             key=lambda kv: kv[1])
+            if dist > 40 ** 2:
+                raise ValueError(f"unknown colour {rgb} on the danger rose")
+            cells.append(code)
+    return "".join(cells)
+
+
+def band_max(cells):
+    return [max(cells[b * 8:(b + 1) * 8], key=DANGER_ORDER.index) for b in range(3)]
+
+
+def uac_danger_day(day):
+    """Danger for one day from that day's Moab forecast, or None if there was no forecast that day."""
+    page = fetch(f"{UAC}/forecast/moab/{day.month}/{day.day}/{day.year}")
+    m = re.search(r'Issued by[^<]*<br\s*/?>\s*<span class="nowrap">([^<]+)</span>', page)
+    if not m or f"{MONTHS[day.month - 1]} {day.day}, {day.year}" not in m.group(1):
+        return None  # UAC shows its latest forecast when there is none for the date asked
+    im = re.search(r'compass-width[^>]*?src="([^"]+)"', page)
+    if not im:
+        return None
+    src = im.group(1) if im.group(1).startswith("http") else UAC + im.group(1)
+    cells = rose_cells(fetch_bytes(src))
+    above, near, below = band_max(cells)
+    return dict(date=day.isoformat(), above=above, near=near, below=below, rose=cells)
+
+
+def update_danger(data, today):
+    """Fill the last few days' danger (UAC issues the day's forecast around 7 am)."""
+    stored = {d["date"]: d for d in data.get("danger", [])}
+    changed = False
+    for back in range(4, -1, -1):
+        day = today - dt.timedelta(days=back)
+        k = day.isoformat()
+        if k < SEASON_START or k in stored:
+            continue
+        try:
+            d = uac_danger_day(day)
+        except Exception as e:
+            print(f"{k}: UAC danger not read ({e})")
+            continue
+        if d:
+            stored[k] = d
+            changed = True
+            print(f"{k}: UAC danger above/near/below treeline {d['above']}/{d['near']}/{d['below']}")
+    if changed:
+        data["danger"] = sorted(stored.values(), key=lambda d: d["date"])
+    return changed
+
+
 def main():
     data = json.load(open(DATA, encoding="utf-8"))
     rows = data["rows"]
@@ -298,7 +449,8 @@ def main():
             changed.append(k)
 
     av_changed = update_avalanches(data)
-    if not changed and not av_changed:
+    dg_changed = update_danger(data, today)
+    if not changed and not av_changed and not dg_changed:
         print("No new data.")
         return
     rows.sort(key=lambda r: r["date"])

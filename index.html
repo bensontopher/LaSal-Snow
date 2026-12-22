@@ -31,6 +31,7 @@ h2{font-size:22px;margin-bottom:6px}
 .leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:0 0 8px}
 .leg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .sw{width:11px;height:11px;border-radius:2px;display:inline-block}
+.sw.dg{box-shadow:0 0 0 1px var(--line)}
 .ln{width:18px;border-top:2px solid;display:inline-block}
 .fig{position:relative;width:100%}
 .fig svg{display:block;width:100%;overflow:visible}
@@ -91,6 +92,20 @@ h2{font-size:22px;margin-bottom:6px}
     <p class="note">SNOTEL sites don't measure new snowfall directly. "Estimated new snow" is the day's rise in snow depth, so it undercounts when new snow settles the same day and shows nothing on days when settling outweighs snowfall. Precipitation comes from the gauge, which catches rain and snow alike; snow water equivalent gained is the day's rise in water stored in the snowpack. When precipitation is high but the snowpack gains little or nothing, the day was mostly rain (or the snow melted). Above the chart, each red number and small rose summarises a cluster of reported avalanches (days close together are grouped): the number is how many were reported, and the rose shows their aspect and elevation the same way as the large rose below, with N at the top and the outer ring below treeline. Hover over a rose for its dates and counts.</p>
   </section>
 
+  <section class="card" id="danger">
+    <h2>Avalanche danger by elevation (UAC Moab forecast)</h2>
+    <div class="leg">
+      <span><i class="sw dg" style="background:#50b848"></i>Low</span>
+      <span><i class="sw dg" style="background:#fff200"></i>Moderate</span>
+      <span><i class="sw dg" style="background:#f7941e"></i>Considerable</span>
+      <span><i class="sw dg" style="background:#ed1c24"></i>High</span>
+      <span><i class="sw dg" style="background:#000"></i>Extreme</span>
+      <span><i class="sw dg" style="background:#c0c0c0"></i>No rating / normal caution</span>
+    </div>
+    <div class="fig" id="f-danger" style="min-height:150px"></div>
+    <p class="note">Each day has three squares: above treeline (top), near treeline (middle) and below treeline (bottom). Each square is the highest danger in that elevation band on the Utah Avalanche Center's Moab forecast rose for that day, so it can be one aspect only; open that day's forecast for which aspects. Gray is the colour UAC uses on its rose for no rating (little or no snow, early season). Blank days had no forecast. The forecast comes out around 7 am, so this page, updated before then, shows through yesterday. <a href="https://utahavalanchecenter.org/forecast/moab">Today's Moab forecast</a>.</p>
+  </section>
+
   <section class="card" id="avalanches">
     <h2>Reported avalanches, Moab region</h2>
     <div class="leg"><span>From the Utah Avalanche Center's list of reported avalanches. Each one is also marked with a ▼ on the snow chart above.</span></div>
@@ -128,7 +143,7 @@ h2{font-size:22px;margin-bottom:6px}
   <footer class="credits">
     <p><b>Data credits.</b> Gold Basin: <a href="https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=1304">USDA NRCS SNOTEL site Gold Basin (1304)</a>, 10,070 ft. Snow depth, snow water equivalent, daily precipitation, temperature and density are NRCS daily values, converted to metric. Precipitation and temperature days run midnight to midnight Pacific Standard Time, as NRCS reports them.</p>
     <p>Pre-Laurel Peak: weather station LSL (data courtesy of the Friends of the La Sal Avalanche Center), from <a href="https://mesowest.utah.edu/">MesoWest</a> (University of Utah) and the <a href="https://www.weather.gov/documentation/services-web-api">National Weather Service API</a>. Daily values are computed from hourly readings over Mountain Time days.</p>
-    <p>Avalanches: <a href="https://utahavalanchecenter.org/avalanches/moab">Utah Avalanche Center</a> list of reported avalanches for the Moab region and each avalanche's details page. Reports come from forecasters and the public; follow the links for full details, photos and comments.</p>
+    <p>Avalanches: <a href="https://utahavalanchecenter.org/avalanches/moab">Utah Avalanche Center</a> list of reported avalanches for the Moab region and each avalanche's details page. Danger ratings are read from the danger rose on each day's Moab forecast. Reports come from forecasters and the public; follow the links for full details, photos and comments.</p>
   </footer>
 </main>
 
@@ -306,10 +321,26 @@ function drawAv(){
   drawRose(list);drawAvTable(list);
 }
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{avDays=+b.dataset.days;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawAv();}));
-const drawAll=()=>{if(rows.length){drawSnow();drawTemp();drawWind();}drawAv();};
+const DG={G:['No rating / normal caution','#c0c0c0'],L:['Low','#50b848'],M:['Moderate','#fff200'],C:['Considerable','#f7941e'],H:['High','#ed1c24'],X:['Extreme','#000000']};
+let danger={};
+function drawDanger(){
+  const f=frame('f-danger',150,'Daily avalanche danger above, near and below treeline from the Utah Avalanche Center Moab forecast',46,8),x=xs(f);
+  const bands=[['above','Above'],['near','Near'],['below','Below']],rh=f.ih/3,gap=Math.min(2,x.step()*.15);
+  bands.forEach(([k,lab],i)=>f.g.append('text').attr('x',-6).attr('y',i*rh+rh/2).attr('dy','0.35em').attr('text-anchor','end').style('font-size','12px').style('fill',css('--mute')).text(lab));
+  const days=rows.filter(r=>danger[r.date]);
+  const line=css('--line');
+  bands.forEach(([k],i)=>f.g.append('g').selectAll('rect').data(days).join('rect')
+    .attr('x',r=>x(r.date)-x.step()*x.paddingInner()/2+gap/2).attr('width',Math.max(1,x.step()-gap))
+    .attr('y',i*rh+gap/2).attr('height',rh-gap).attr('rx',x.step()>8?1.5:0)
+    .attr('fill',r=>(DG[danger[r.date][k]]||DG.G)[1]).attr('stroke',r=>danger[r.date][k]==='X'?line:'none'));
+  xaxis(f,x);
+  hover(f,x,r=>{const d=danger[r.date];if(!d)return ['No UAC forecast this day'];return bands.map(([k,lab])=>`${lab} treeline: ${DG[d[k]][0]}`);});
+}
+const drawAll=()=>{if(rows.length){drawSnow();drawDanger();drawTemp();drawWind();}drawAv();};
 const kpi=(id,val,unit,tail)=>document.getElementById(id).replaceChildren(val==null?'–':val+' ',Object.assign(document.createElement('small'),{textContent:val==null?'':unit+(tail?' · '+tail:'')}));
 fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
   rows=d.rows.map(r=>({date:r.date,dep:r.gb_depth_cm,swe:r.gb_swe_mm,pr:r.gb_prcp_mm,tavg:r.gb_tavg_c,tmax:r.gb_tmax_c,tmin:r.gb_tmin_c,den:r.gb_density_pct,w:r.lsl_wind_kmh,g:r.lsl_gust_kmh,dir:r.lsl_wdir_deg,hrs:r.lsl_hours,src:r.lsl_src})).sort((a,b)=>a.date<b.date?-1:1);
+  danger=Object.fromEntries((d.danger||[]).map(x=>[x.date,x]));
   avs=(d.avalanches||[]).slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   rows.forEach((r,i)=>{const p=i>0?rows[i-1].dep:null,ps=i>0?rows[i-1].swe:null;r.ch=(r.dep!=null&&p!=null)?r.dep-p:null;r.ns=r.ch==null?null:Math.max(0,r.ch);r.sc=(r.swe!=null&&ps!=null)?Math.round((r.swe-ps)*10)/10:null;r.sg=r.sc==null?null:Math.max(0,r.sc);r.fl=r.tavg==null?null:GB_ELEV+r.tavg*200;});
   const last=k=>[...rows].reverse().find(r=>r[k]!=null);
@@ -320,7 +351,7 @@ fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status
   if(d.updated)document.getElementById('asof').textContent='Last updated '+new Date(d.updated).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})+'.';
   drawAll();
   let t;new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(drawAll,80);}).observe(document.querySelector('main'));
-}).catch(e=>{for(const id of ['f-snow','f-temp','f-wind']){const el=document.getElementById(id);el.replaceChildren();const p=document.createElement('p');p.className='err';p.textContent='Couldn’t load the data. Try reloading the page.';el.append(p);}});
+}).catch(e=>{for(const id of ['f-snow','f-danger','f-temp','f-wind']){const el=document.getElementById(id);el.replaceChildren();const p=document.createElement('p');p.className='err';p.textContent='Couldn’t load the data. Try reloading the page.';el.append(p);}});
 }
 </script>
 </body>

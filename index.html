@@ -200,7 +200,7 @@ function drawSnow(){
   const f=frame('f-snow',366,'Gold Basin daily estimated new snow and snow depth in cm, with daily precipitation and snow water equivalent gained in mm on the right axis, and markers and small aspect/elevation roses for each cluster of reported avalanches',46,76),x=xs(f),teal=css('--teal'),slate=css('--slate'),orange=css('--orange'),blue=css('--blue');
   const y=d3.scaleLinear([0,Math.max(10,d3.max(rows,r=>Math.max(r.ns||0,r.dep||0)))*1.08],[f.ih,0]).nice();
   const y2=d3.scaleLinear([0,Math.max(5,d3.max(rows,r=>Math.max(r.pr||0,r.sg||0)))*1.08],[f.ih,0]).nice();
-  grid(f,y);yaxis(f,y,false,'Snow (cm)');yaxis(f,y2,true,'Water (mm)').style('fill',orange);
+  grid(f,y);yaxis(f,y,false,'Snow (cm)');{const wt=yaxis(f,y2,true,'');wt.append('tspan').style('fill',orange).text('Precip');wt.append('tspan').text(' / ');wt.append('tspan').style('fill',blue).text('SWE');wt.append('tspan').text(' (mm)');}
   const cx=r=>x(r.date)+x.bandwidth()/2,def=r=>r.dep!=null,bw=x.bandwidth()*.7,bo=x.bandwidth()*.15;
   f.g.append('path').datum(rows).attr('fill',slate).attr('fill-opacity',.2).attr('d',d3.area().defined(def).x(cx).y0(f.ih).y1(r=>y(r.dep)));
   f.g.append('g').selectAll('rect').data(rows.filter(r=>r.ns>0)).join('rect').attr('x',r=>x(r.date)+bo).attr('width',bw).attr('y',r=>y(r.ns)).attr('height',r=>f.ih-y(r.ns)).attr('rx',1.5).attr('fill',teal);

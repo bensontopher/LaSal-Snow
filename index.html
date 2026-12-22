@@ -146,7 +146,7 @@ h2{font-size:22px;margin-bottom:6px}
 
   <section class="card" id="about-snow">
     <h2>About the snow and precipitation chart</h2>
-    <p class="note">SNOTEL sites don't measure new snowfall directly. "Estimated new snow" is the day's rise in snow depth, so it undercounts when new snow settles the same day and shows nothing on days when settling outweighs snowfall. Precipitation comes from the gauge, which catches rain and snow alike; snow water equivalent gained is the day's rise in water stored in the snowpack. When precipitation is high but the snowpack gains little or nothing, the day was mostly rain (or the snow melted). Above the chart, each red number and small rose summarises a cluster of reported avalanches (days close together are grouped): the number is how many were reported, and the rose shows their aspect and elevation the same way as the large rose below, with N at the top and the outer ring below treeline. Hover over a rose for its dates and counts.</p>
+    <p class="note">SNOTEL sites don't measure new snowfall directly. "Estimated new snow" is the day's rise in snow depth, so it undercounts when new snow settles the same day and shows nothing on days when settling outweighs snowfall. Precipitation comes from the gauge, which catches rain and snow alike; snow water equivalent gained is the day's rise in water stored in the snowpack. When precipitation is high but the snowpack gains little or nothing, the day was mostly rain (or the snow melted). Above the chart, each red number and small rose summarises a cluster of reported avalanches (days close together are grouped): the number is how many were reported, and the rose shows their aspect and elevation the same way as the large rose below, with N at the top and the outer ring below treeline. Hover over a rose for its dates and counts. The precipitation and snow water axis stops at 50 mm (2 in); a day above that is drawn at the top with its value printed beside it.</p>
   </section>
 
   <footer class="credits">
@@ -208,7 +208,7 @@ function hover(f,x,lines){
 function drawSnow(){
   const f=frame('f-snow',366,'Gold Basin daily estimated new snow and snow depth in cm, with daily precipitation and snow water equivalent gained in mm on the right axis, and markers and small aspect/elevation roses for each cluster of reported avalanches',46,76),x=xs(f),teal=css('--teal'),slate=css('--slate'),orange=css('--orange'),blue=css('--blue');
   const y=d3.scaleLinear([0,Math.max(cv.snow(10),d3.max(rows,r=>Math.max(r.ns||0,r.dep||0)))*1.08],[f.ih,0]).nice();
-  const y2=d3.scaleLinear([0,Math.max(cv.water(5),d3.max(rows,r=>Math.max(r.pr||0,r.sg||0)))*1.08],[f.ih,0]).nice();
+  const W2=U==='us'?2:50,y2=d3.scaleLinear([0,W2],[f.ih,0]).clamp(true); // capped at 2 in / 50 mm; bigger days sit at the top with their value
   grid(f,y);yaxis(f,y,false,`Snow (${u('snow')})`);{const wt=yaxis(f,y2,true,'');wt.append('tspan').style('fill',orange).text('Precip');wt.append('tspan').text(' / ');wt.append('tspan').style('fill',blue).text('SWE');wt.append('tspan').text(` (${u('water')})`);}
   const cx=r=>x(r.date)+x.bandwidth()/2,def=r=>r.dep!=null,bw=x.bandwidth()*.7,bo=x.bandwidth()*.15;
   f.g.append('path').datum(rows).attr('fill',slate).attr('fill-opacity',.2).attr('d',d3.area().defined(def).x(cx).y0(f.ih).y1(r=>y(r.dep)));
@@ -218,6 +218,9 @@ function drawSnow(){
   f.g.append('g').selectAll('circle').data(rows.filter(r=>r.pr!=null)).join('circle').attr('cx',cx).attr('cy',r=>y2(r.pr)).attr('r',2.5).attr('fill',orange);
   f.g.append('path').datum(rows).attr('fill','none').attr('stroke',blue).attr('stroke-width',2.4).attr('stroke-linejoin','round').attr('d',d3.line().defined(r=>r.sg!=null).x(cx).y(r=>y2(r.sg)));
   f.g.append('g').selectAll('circle').data(rows.filter(r=>r.sg>0)).join('circle').attr('cx',cx).attr('cy',r=>y2(r.sg)).attr('r',3).attr('fill',blue);
+  const over=rows.flatMap(r=>[['pr',orange],['sg',blue]].filter(([k])=>r[k]!=null&&r[k]>W2).map(([k,c])=>({r,k,c})));
+  f.g.append('g').selectAll('text').data(over).join('text').attr('x',o=>cx(o.r)+5).attr('y',(o,i)=>9+12*over.slice(0,i).filter(p=>p.r===o.r).length)
+    .style('fill',o=>o.c).style('font-size','11px').style('font-weight',600).text(o=>'↑ '+o.r[o.k].toFixed(u('wd'))+' '+u('water'));
   const avc=avDayCount(),avRed=css('--red');
   const avr=rows.filter(r=>avc[r.date]);
   f.g.append('g').selectAll('path').data(avr).join('path').attr('d',d3.symbol(d3.symbolTriangle,70)).attr('transform',r=>`translate(${cx(r)},${-2}) rotate(180)`).attr('fill',r=>avs.filter(a=>a.date===r.date).every(isLoose)?css('--green'):avRed);

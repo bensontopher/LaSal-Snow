@@ -8,6 +8,8 @@ Adds the latest complete days (America/Denver) to data.json:
     and speed-weighted direction from hourly readings. Tried first from MesoWest
     (University of Utah); if MesoWest has no usable data, from the US National
     Weather Service API, which carries the same station.
+  - Reported avalanches in the Moab region from the Utah Avalanche Center's public list
+    (utahavalanchecenter.org/avalanches/moab), with each one's details page.
 
 Run by .github/workflows/update.yml every morning (Mountain time).
 Safety: the script only appends contiguous days, refreshes Gold Basin values for the
@@ -182,6 +184,79 @@ def lsl_wind(day):
     return None
 
 
+# ---------- Utah Avalanche Center: reported avalanches (Moab region) ----------
+UAC = "https://utahavalanchecenter.org"
+UAC_LIST = UAC + "/avalanches/moab"
+SEASON_START = "2026-10-01"
+DETAIL_FIELDS = {"Region": "area", "Elevation": "elevation", "Aspect": "aspect", "Avalanche Type": "type",
+                 "Avalanche Problem": "problem", "Weak Layer": "weak_layer", "Vertical": "vertical"}
+
+
+def _text(h):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", h))).strip()
+
+
+def uac_list(page):
+    """Rows of the UAC Moab avalanche table: id, date, title, trigger, depth, width."""
+    m = re.search(r"<table[^>]*>(.*?)</table>", page, re.S)
+    if not m:
+        raise RuntimeError("UAC avalanche table not found")
+    out = []
+    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", m.group(1), re.S):
+        tds = re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)
+        if len(tds) < 6:
+            continue
+        dm = re.search(r"(\d{1,2})/(\d{1,2})/(\d{4})", _text(tds[0]))
+        am = re.search(r'href="/avalanche/(\d+)"', tds[1])
+        if not dm or not am:
+            continue
+        out.append(dict(id=am.group(1), date=f"{dm.group(3)}-{int(dm.group(1)):02d}-{int(dm.group(2)):02d}",
+                        title=_text(tds[1]), trigger=_text(tds[3]), depth=_text(tds[4]), width=_text(tds[5])))
+    return out
+
+
+def uac_detail(page):
+    out = {}
+    for label, value in re.findall(r'<div class="field-label[^"]*">\s*(.*?)\s*</div>\s*<div[^>]*>(.*?)</div>', page, re.S):
+        key = DETAIL_FIELDS.get(_text(label))
+        if key:
+            out[key] = _text(value)
+    return out
+
+
+def update_avalanches(data):
+    """Refresh data['avalanches'] from UAC. Keeps what is stored if UAC can't be read."""
+    stored = {a["id"]: a for a in data.get("avalanches", [])}
+    try:
+        rows = [r for r in uac_list(fetch(UAC_LIST)) if r["date"] >= SEASON_START]
+    except Exception as e:
+        print(f"UAC avalanches: could not read the list ({e}); keeping {len(stored)} stored")
+        return False
+    if not rows and stored:
+        print("UAC avalanches: list came back empty; keeping stored list")
+        return False
+    new = []
+    for r in rows:
+        old = stored.get(r["id"], {})
+        a = {**{k: "" for k in ["area", "elevation", "aspect", "type", "problem", "weak_layer", "vertical"]}, **old, **r}
+        if r["id"] not in stored:
+            try:
+                a.update(uac_detail(fetch(f"{UAC}/avalanche/{r['id']}")))
+            except Exception as e:
+                print(f"UAC avalanche {r['id']}: details not read ({e})")
+        new.append(a)
+    # keep stored avalanches that dropped off page 1 of the list (older ones in a busy season)
+    ids = {a["id"] for a in new}
+    new += [a for a in stored.values() if a["id"] not in ids and a["date"] >= SEASON_START]
+    new.sort(key=lambda a: (a["date"], a["id"]), reverse=True)
+    if new != data.get("avalanches"):
+        added = len(ids - set(stored))
+        data["avalanches"] = new
+        print(f"UAC avalanches: {len(new)} this season ({added} new)")
+        return True
+    return False
+
+
 def main():
     data = json.load(open(DATA, encoding="utf-8"))
     rows = data["rows"]
@@ -194,10 +269,9 @@ def main():
     start = last - dt.timedelta(days=3)
     days = [start + dt.timedelta(days=i) for i in range((yesterday - start).days + 1)]
     if not days:
-        print("Nothing to do.")
-        return
+        days = []
 
-    gb = gold_basin(days[0].isoformat(), yesterday.isoformat())
+    gb = gold_basin(days[0].isoformat(), yesterday.isoformat()) if days else {}
     changed = []
     for d in days:
         k = d.isoformat()
@@ -223,7 +297,8 @@ def main():
         if row != before:
             changed.append(k)
 
-    if not changed:
+    av_changed = update_avalanches(data)
+    if not changed and not av_changed:
         print("No new data.")
         return
     rows.sort(key=lambda r: r["date"])

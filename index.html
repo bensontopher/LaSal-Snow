@@ -129,7 +129,7 @@ h2{font-size:22px;margin-bottom:6px}
       <div class="rosebox"><div id="rose"></div><p class="rosenote" id="rosenote"></p></div>
       <div class="tablewrap"><table class="avtable" id="avtable"><thead><tr><th>Date</th><th>Location</th><th>Aspect</th><th>Elevation</th><th>Trigger</th><th>Type / problem</th><th>Depth</th><th>Width</th></tr></thead><tbody></tbody></table></div>
     </div>
-    <p class="note">The rose counts avalanches by the slope's aspect (direction it faces) and elevation band: outer ring below treeline (under 3,353 m / 11,000 ft), middle ring near treeline (3,353–3,597 m / 11,000–11,800 ft), centre above treeline (3,597 m / 11,800 ft and higher). These bands are approximate. Avalanches reported without an aspect or elevation are left out of the rose and counted as excluded. With metric units, depths, widths and elevations are converted from the feet and inches UAC reports.</p>
+    <p class="note">The rose counts avalanches by the slope's aspect (direction it faces) and elevation band: outer ring below treeline (under 3,200 m / 10,500 ft), middle ring near treeline (3,200–3,353 m / 10,500–11,000 ft), centre above treeline (3,353 m / 11,000 ft and higher). These bands are approximate. Avalanches reported without an aspect or elevation are left out of the rose and counted as excluded. With metric units, depths, widths and elevations are converted from the feet and inches UAC reports.</p>
   </section>
 
   <section class="card" id="temp">
@@ -273,7 +273,7 @@ let avs=[],avDays=0;
 const ASP={north:0,northeast:1,east:2,southeast:3,south:4,southwest:5,west:6,northwest:7};
 const ASPL=['N','NE','E','SE','S','SW','W','NW'];
 const feet=t=>{if(!t)return null;const m=String(t).replace(/,/g,'').match(/([\d.]+)\s*(['"])/);if(!m)return null;return m[2]==='"'?+m[1]/12:+m[1];};
-const band=ft=>ft==null?null:ft<11000?0:ft<11800?1:2; // 0 below, 1 near, 2 above
+const band=ft=>ft==null?null:ft<10500?0:ft<11000?1:2; // 0 below, 1 near, 2 above
 const avDayCount=()=>{const m={};for(const a of avs)m[a.date]=(m[a.date]||0)+1;return m;};
 function miniRose(g,list,R,label){
   const cnt=Array.from({length:8},()=>[0,0,0]);let excl=0;

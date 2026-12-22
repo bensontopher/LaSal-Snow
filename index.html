@@ -171,6 +171,11 @@ function frame(id,h,label,mr=46,mt=10){
 }
 const xs=f=>d3.scaleBand(rows.map(r=>r.date),[0,f.iw]).paddingInner(.15).paddingOuter(.1);
 function xaxis(f,x){
+  // faint vertical line every 2 days (behind the data) so days line up across charts
+  const dd=x.domain().filter((k,i)=>i%2===0);
+  f.g.insert('g',':first-child').attr('class','vgr').selectAll('line').data(dd).join('line')
+    .attr('x1',k=>x(k)+x.bandwidth()/2).attr('x2',k=>x(k)+x.bandwidth()/2).attr('y1',0).attr('y2',f.ih)
+    .attr('stroke',css('--mute')).attr('stroke-opacity',.22).attr('stroke-width',1);
   const s=x.step(),days=s*5>=48?[1,5,10,15,20,25]:(s*10>=48?[1,10,20]:[1,15]),lab=k=>days.includes(+k.slice(8));
   const g=f.g.append('g').attr('class','ax xax').attr('transform',`translate(0,${f.ih})`)
     .call(d3.axisBottom(x).tickSizeOuter(0).tickSize(5).tickFormat(k=>lab(k)?fDay(parse(k)):''));

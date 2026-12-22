@@ -44,11 +44,14 @@ MESOWEST = ("https://mesowest.utah.edu/cgi-bin/droman/meso_table_mesodyn.cgi?stn
 NWS = "https://api.weather.gov/stations/LSL/observations?start={s}&end={e}"
 
 
+BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 LaSal-Snow-tracker"
+
+
 def fetch(url, tries=3, accept=None):
     last = None
     for i in range(tries):
         try:
-            h = {"User-Agent": UA}
+            h = {"User-Agent": BROWSER_UA if "mesowest.utah.edu" in url else UA}
             if accept:
                 h["Accept"] = accept
             with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=60) as r:
@@ -125,6 +128,7 @@ def mesowest_day(day):
     txt = re.sub(r"<[^>]+>", " ", page)
     m = re.search(r"Tabular Listing.*?to (\d+)/(\d+)/(\d+) (\d+):", txt, re.S)
     if not m:
+        print(f"{day}: MesoWest LSL page had no table ({len(page)} chars: {' '.join(txt.split())[:160]!r})")
         return None
     cur = dt.date(int(m.group(3)), int(m.group(1)), int(m.group(2)))
     rows = []
@@ -204,6 +208,7 @@ def goldb_mesowest(day):
     txt = re.sub(r"<[^>]+>", " ", page)
     m = re.search(r"Tabular Listing.*?to (\d+)/(\d+)/(\d+) (\d+):", txt, re.S)
     if not m:
+        print(f"{day}: MesoWest GOLDB page had no table ({len(page)} chars: {' '.join(txt.split())[:160]!r})")
         return []
     cur = dt.date(int(m.group(3)), int(m.group(1)), int(m.group(2)))
     rows = [[html.unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, re.S)]
@@ -263,7 +268,7 @@ def goldb_day(day):
     if "goldb_td_min_c" not in res:
         try:
             dew = [d for d in goldb_nws(day) if -60 < d < 40]
-            if len(dew) >= 12:
+            if len(dew) >= 8:
                 res["goldb_td_min_c"] = round(min(dew), 1)
         except Exception as e:
             print(f"{day}: GOLDB NWS failed ({e})")
@@ -489,6 +494,8 @@ def update_danger(data, today):
         try:
             d = uac_danger_day(day)
         except Exception as e:
+            if "HTTP Error 403" in str(e) or "HTTP Error 404" in str(e):
+                continue  # UAC answers 403/404 for a date with no forecast (yet)
             print(f"{k}: UAC danger not read ({e})")
             continue
         if d:
@@ -514,7 +521,11 @@ def main():
     if not days:
         days = []
 
-    gb = gold_basin(days[0].isoformat(), yesterday.isoformat()) if days else {}
+    try:
+        gb = gold_basin(days[0].isoformat(), yesterday.isoformat()) if days else {}
+    except Exception as e:
+        print(f"::warning::NRCS SNOTEL data not reachable ({e}); Gold Basin days will be added on the next run")
+        gb = {}
     changed = []
     for d in days:
         k = d.isoformat()

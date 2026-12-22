@@ -66,9 +66,10 @@ h2{font-size:22px;margin-bottom:6px}
       <span><i class="sw" style="background:var(--teal)"></i>Estimated new snow (cm)</span>
       <span><i class="sw" style="background:var(--slate);opacity:.45;border-top:2px solid var(--slate)"></i>Snow depth (cm)</span>
       <span><i class="ln" style="border-top-style:dotted;border-color:var(--orange)"></i>Precipitation (mm, right axis)</span>
+      <span><i class="ln" style="border-width:3px;border-color:var(--blue)"></i>Snow water equivalent gained (mm, right axis)</span>
     </div>
     <div class="fig" id="f-snow" style="min-height:300px"></div>
-    <p class="note">SNOTEL sites don't measure new snowfall directly. "Estimated new snow" is the day's rise in snow depth, so it undercounts when new snow settles the same day and shows nothing on days when settling outweighs snowfall.</p>
+    <p class="note">SNOTEL sites don't measure new snowfall directly. "Estimated new snow" is the day's rise in snow depth, so it undercounts when new snow settles the same day and shows nothing on days when settling outweighs snowfall. Precipitation comes from the gauge, which catches rain and snow alike; snow water equivalent gained is the day's rise in water stored in the snowpack. When precipitation is high but the snowpack gains little or nothing, the day was mostly rain (or the snow melted).</p>
   </section>
 
   <section class="card" id="swe">
@@ -149,18 +150,20 @@ function hover(f,x,lines){
     }).on('pointerleave',()=>f.tip.style('display','none'));
 }
 function drawSnow(){
-  const f=frame('f-snow',300,'Gold Basin daily estimated new snow and snow depth in cm, with daily precipitation in mm on the right axis'),x=xs(f),teal=css('--teal'),slate=css('--slate'),orange=css('--orange');
+  const f=frame('f-snow',300,'Gold Basin daily estimated new snow and snow depth in cm, with daily precipitation and snow water equivalent gained in mm on the right axis'),x=xs(f),teal=css('--teal'),slate=css('--slate'),orange=css('--orange'),blue=css('--blue');
   const y=d3.scaleLinear([0,Math.max(10,d3.max(rows,r=>Math.max(r.ns||0,r.dep||0)))*1.08],[f.ih,0]).nice();
-  const y2=d3.scaleLinear([0,Math.max(5,d3.max(rows,r=>r.pr||0))*1.08],[f.ih,0]).nice();
-  grid(f,y);yaxis(f,y,false,'Snow (cm)');yaxis(f,y2,true,'Precip (mm)');
+  const y2=d3.scaleLinear([0,Math.max(5,d3.max(rows,r=>Math.max(r.pr||0,r.sg||0)))*1.08],[f.ih,0]).nice();
+  grid(f,y);yaxis(f,y,false,'Snow (cm)');yaxis(f,y2,true,'Water (mm)');
   const cx=r=>x(r.date)+x.bandwidth()/2,def=r=>r.dep!=null,bw=x.bandwidth()*.7,bo=x.bandwidth()*.15;
   f.g.append('path').datum(rows).attr('fill',slate).attr('fill-opacity',.2).attr('d',d3.area().defined(def).x(cx).y0(f.ih).y1(r=>y(r.dep)));
   f.g.append('g').selectAll('rect').data(rows.filter(r=>r.ns>0)).join('rect').attr('x',r=>x(r.date)+bo).attr('width',bw).attr('y',r=>y(r.ns)).attr('height',r=>f.ih-y(r.ns)).attr('rx',1.5).attr('fill',teal);
   f.g.append('path').datum(rows).attr('fill','none').attr('stroke',slate).attr('stroke-width',2.2).attr('stroke-linejoin','round').attr('d',d3.line().defined(def).x(cx).y(r=>y(r.dep)));
   f.g.append('path').datum(rows).attr('fill','none').attr('stroke',orange).attr('stroke-width',2).attr('stroke-dasharray','2 3').attr('stroke-linecap','round').attr('d',d3.line().defined(r=>r.pr!=null).x(cx).y(r=>y2(r.pr)));
   f.g.append('g').selectAll('circle').data(rows.filter(r=>r.pr!=null)).join('circle').attr('cx',cx).attr('cy',r=>y2(r.pr)).attr('r',2.5).attr('fill',orange);
+  f.g.append('path').datum(rows).attr('fill','none').attr('stroke',blue).attr('stroke-width',2.4).attr('stroke-linejoin','round').attr('d',d3.line().defined(r=>r.sg!=null).x(cx).y(r=>y2(r.sg)));
+  f.g.append('g').selectAll('circle').data(rows.filter(r=>r.sg>0)).join('circle').attr('cx',cx).attr('cy',r=>y2(r.sg)).attr('r',3).attr('fill',blue);
   xaxis(f,x);
-  hover(f,x,r=>['Estimated new snow: '+fx(r.ns,0,'cm'),'Snow depth: '+fx(r.dep,0,'cm')+(r.ch==null?'':' ('+(r.ch>0?'+':r.ch<0?'−':'±')+Math.abs(Math.round(r.ch))+' cm)'),'Precipitation: '+fx(r.pr,1,'mm')]);
+  hover(f,x,r=>['Estimated new snow: '+fx(r.ns,0,'cm'),'Snow depth: '+fx(r.dep,0,'cm')+(r.ch==null?'':' ('+(r.ch>0?'+':r.ch<0?'−':'±')+Math.abs(Math.round(r.ch))+' cm)'),'Precipitation: '+fx(r.pr,1,'mm'),'Snow water equivalent change: '+(r.sc==null?'–':(r.sc>0?'+':r.sc<0?'−':'±')+Math.abs(r.sc).toFixed(1)+' mm')]);
 }
 function drawSwe(){
   const f=frame('f-swe',240,'Gold Basin snow water equivalent in mm, with snowpack density in percent on the right axis'),x=xs(f),blue=css('--blue'),violet=css('--violet');
@@ -206,7 +209,7 @@ const drawAll=()=>{if(rows.length){drawSnow();drawSwe();drawTemp();drawWind();}}
 const kpi=(id,val,unit,tail)=>document.getElementById(id).replaceChildren(val==null?'–':val+' ',Object.assign(document.createElement('small'),{textContent:val==null?'':unit+(tail?' · '+tail:'')}));
 fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{
   rows=d.rows.map(r=>({date:r.date,dep:r.gb_depth_cm,swe:r.gb_swe_mm,pr:r.gb_prcp_mm,tavg:r.gb_tavg_c,tmax:r.gb_tmax_c,tmin:r.gb_tmin_c,den:r.gb_density_pct,w:r.lsl_wind_kmh,g:r.lsl_gust_kmh,dir:r.lsl_wdir_deg,hrs:r.lsl_hours,src:r.lsl_src})).sort((a,b)=>a.date<b.date?-1:1);
-  rows.forEach((r,i)=>{const p=i>0?rows[i-1].dep:null;r.ch=(r.dep!=null&&p!=null)?r.dep-p:null;r.ns=r.ch==null?null:Math.max(0,r.ch);r.fl=r.tavg==null?null:GB_ELEV+r.tavg*200;});
+  rows.forEach((r,i)=>{const p=i>0?rows[i-1].dep:null,ps=i>0?rows[i-1].swe:null;r.ch=(r.dep!=null&&p!=null)?r.dep-p:null;r.ns=r.ch==null?null:Math.max(0,r.ch);r.sc=(r.swe!=null&&ps!=null)?Math.round((r.swe-ps)*10)/10:null;r.sg=r.sc==null?null:Math.max(0,r.sc);r.fl=r.tavg==null?null:GB_ELEV+r.tavg*200;});
   const last=k=>[...rows].reverse().find(r=>r[k]!=null);
   const lD=last('dep'),lS=last('swe'),lW=last('w');
   kpi('k-dep',lD&&Math.round(lD.dep),'cm',lD&&fDay(parse(lD.date)));

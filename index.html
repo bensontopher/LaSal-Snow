@@ -7,9 +7,9 @@
 <meta name="description" content="Daily snow, temperature and wind for the La Sal Mountains near Moab, Utah, for the 2026–27 season: Gold Basin SNOTEL snow depth, snow water equivalent, precipitation and temperature with an estimated freezing level, and ridgetop wind from Pre-Laurel Peak. Metric units.">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500&display=swap');
-:root{color-scheme:light dark;--bg:#f8f7f4;--panel:#ffffff;--ink:#1d1a17;--mute:#635c55;--line:#e4dfd8;--grid:#efebe5;--blue:#1f6fd1;--teal:#0f9a8a;--orange:#d0602a;--violet:#6a4ce2;--gold:#c98a00;--red:#c4362c;--slate:#6b7c8c;--sand:#b5652e;--green:#3c9a3f}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#13110f;--panel:#1c1916;--ink:#efe9e2;--mute:#a69d93;--line:#332e29;--grid:#26221e;--blue:#5aa2f0;--teal:#3cc8b4;--orange:#f08a52;--violet:#9c8af0;--gold:#e6b23c;--red:#ff6b5e;--slate:#9aaabb;--sand:#e09a63;--green:#6cc46a}}
-:root[data-theme=dark]{--bg:#13110f;--panel:#1c1916;--ink:#efe9e2;--mute:#a69d93;--line:#332e29;--grid:#26221e;--blue:#5aa2f0;--teal:#3cc8b4;--orange:#f08a52;--violet:#9c8af0;--gold:#e6b23c;--red:#ff6b5e;--slate:#9aaabb;--sand:#e09a63;--green:#6cc46a}
+:root{color-scheme:light dark;--bg:#f8f7f4;--panel:#ffffff;--ink:#1d1a17;--mute:#635c55;--line:#e4dfd8;--grid:#efebe5;--blue:#1f6fd1;--teal:#0f9a8a;--orange:#d0602a;--violet:#6a4ce2;--gold:#c98a00;--red:#c4362c;--slate:#6b7c8c;--sand:#b5652e;--green:#3c9a3f;--dloose:#8fcf87;--slab:#9b8576}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#13110f;--panel:#1c1916;--ink:#efe9e2;--mute:#a69d93;--line:#332e29;--grid:#26221e;--blue:#5aa2f0;--teal:#3cc8b4;--orange:#f08a52;--violet:#9c8af0;--gold:#e6b23c;--red:#ff6b5e;--slate:#9aaabb;--sand:#e09a63;--green:#6cc46a;--dloose:#b4e6ad;--slab:#b8a395}}
+:root[data-theme=dark]{--bg:#13110f;--panel:#1c1916;--ink:#efe9e2;--mute:#a69d93;--line:#332e29;--grid:#26221e;--blue:#5aa2f0;--teal:#3cc8b4;--orange:#f08a52;--violet:#9c8af0;--gold:#e6b23c;--red:#ff6b5e;--slate:#9aaabb;--sand:#e09a63;--green:#6cc46a;--dloose:#b4e6ad;--slab:#b8a395}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -44,10 +44,10 @@ h2{font-size:22px;margin-bottom:6px}
 .tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.14);border-radius:8px;padding:7px 10px;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums;display:none;z-index:2}
 .note{color:var(--mute);font-size:14px;margin:8px 0 0}
 .err{color:var(--orange);padding:20px 0}
-.avgrid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:20px;align-items:start}
+.avgrid{display:grid;grid-template-columns:minmax(280px,420px) 1fr;gap:20px;align-items:start}
 @media (max-width:760px){.avgrid{grid-template-columns:1fr}}
 .rosebox{text-align:center}
-.rosebox svg{width:100%;max-width:340px;height:auto}
+.rosebox svg{width:100%;max-width:420px;height:auto}
 .rosebox text{font:13px Barlow,sans-serif;fill:var(--ink)}
 .rosebox .cnt{font-weight:600;font-size:15px}
 .rosebox .dir{font:600 17px 'Barlow Semi Condensed',Barlow,sans-serif;fill:var(--ink)}
@@ -92,7 +92,7 @@ h2{font-size:22px;margin-bottom:6px}
       <span><i class="ln" style="border-width:3px;border-color:var(--blue)"></i><span>Snow water equivalent gained (<span class="u" data-k="water">mm</span>, right axis)</span></span>
       <span><span style="color:var(--red)">▼</span><span>Avalanche(s) reported (<span style="color:var(--green)">▼</span> loose only), with a rose for each cluster</span></span>
     </div>
-    <div class="fig" id="f-snow" style="min-height:366px"></div>
+    <div class="fig" id="f-snow" style="min-height:380px"></div>
     <p class="note"><a href="#about-snow">How to read this chart</a></p>
   </section>
 
@@ -127,10 +127,10 @@ h2{font-size:22px;margin-bottom:6px}
     <div class="leg"><span>From the Utah Avalanche Center's list of reported avalanches. Each one is also marked with a ▼ on the snow chart above.</span></div>
     <div class="seg" role="group" aria-label="Time period"><button type="button" data-days="0" aria-pressed="true">This season</button><button type="button" data-days="7" aria-pressed="false">Last 7 days</button><button type="button" data-days="14" aria-pressed="false">Last 14 days</button></div>
     <div class="avgrid">
-      <div class="rosebox"><div id="rose"></div><div class="leg roseleg"><span><i class="sw" style="background:var(--orange)"></i>Slab</span><span><i class="sw" style="background:var(--green)"></i>Loose (point release)</span><span>1+1 = slab + loose</span></div><p class="rosenote" id="rosenote"></p></div>
+      <div class="rosebox"><div id="rose"></div><div class="leg roseleg" id="roseleg"></div><p class="rosenote" id="rosenote"></p></div>
       <div class="tablewrap"><table class="avtable" id="avtable"><thead><tr><th>Date</th><th>Location</th><th>Aspect</th><th>Elevation</th><th>Trigger</th><th>Type / problem</th><th>Depth</th><th>Width</th></tr></thead><tbody></tbody></table></div>
     </div>
-    <p class="note">The rose counts avalanches by the slope's aspect (direction it faces) and elevation band: outer ring below treeline (under 3,200 m / 10,500 ft), middle ring near treeline (3,200–3,353 m / 10,500–11,000 ft), centre above treeline (3,353 m / 11,000 ft and higher). These bands are approximate. Slab avalanches are orange and loose avalanches (point releases, wet or dry) are green; a cell with both shows the counts as slab + loose. Avalanches with no type reported are counted with the slabs, unless the observer's comments describe a loose slide or point release; those are counted as loose and marked * in the table. A * also marks a type added on this page where UAC's report has none. Avalanches reported without an aspect or elevation are left out of the rose and counted as excluded. With metric units, depths, widths and elevations are converted from the feet and inches UAC reports.</p>
+    <p class="note">The rose counts avalanches by the slope's aspect (direction it faces) and elevation band: outer ring below treeline (under 3,200 m / 10,500 ft), middle ring near treeline (3,200–3,353 m / 10,500–11,000 ft), centre above treeline (3,353 m / 11,000 ft and higher). These bands are approximate. Cells are coloured by avalanche type (hard slab red, soft slab orange, slab with no type given brown, wet loose green, dry loose light green); a cell with more than one type is split in proportion, and darker cells hold more avalanches. Avalanches with no type reported are counted with the slabs, unless the observer's comments describe a loose slide or point release; those are counted as loose and marked * in the table. A * also marks a type added on this page where UAC's report has none. Avalanches reported without an aspect or elevation are left out of the rose and counted as excluded. With metric units, depths, widths and elevations are converted from the feet and inches UAC reports.</p>
   </section>
 
   <section class="card" id="temp">
@@ -206,7 +206,7 @@ function hover(f,x,lines){
     }).on('pointerleave',()=>f.tip.style('display','none'));
 }
 function drawSnow(){
-  const f=frame('f-snow',366,'Gold Basin daily estimated new snow and snow depth in cm, with daily precipitation and snow water equivalent gained in mm on the right axis, and markers and small aspect/elevation roses for each cluster of reported avalanches',46,76),x=xs(f),teal=css('--teal'),slate=css('--slate'),orange=css('--orange'),blue=css('--blue');
+  const f=frame('f-snow',380,'Gold Basin daily estimated new snow and snow depth in cm, with daily precipitation and snow water equivalent gained in mm on the right axis, and markers and small aspect/elevation roses for each cluster of reported avalanches',46,90),x=xs(f),teal=css('--teal'),slate=css('--slate'),orange=css('--orange'),blue=css('--blue');
   const y=d3.scaleLinear([0,Math.max(cv.snow(10),d3.max(rows,r=>Math.max(r.ns||0,r.dep||0)))*1.08],[f.ih,0]).nice();
   const W2=U==='us'?2:50,y2=d3.scaleLinear([0,W2],[f.ih,0]).clamp(true); // capped at 2 in / 50 mm; bigger days sit at the top with their value
   grid(f,y);yaxis(f,y,false,`Snow (${u('snow')})`);{const wt=yaxis(f,y2,true,'');wt.append('tspan').style('fill',orange).text('Precip');wt.append('tspan').text(' / ');wt.append('tspan').style('fill',blue).text('SWE');wt.append('tspan').text(` (${u('water')})`);}
@@ -225,7 +225,7 @@ function drawSnow(){
   const avr=rows.filter(r=>avc[r.date]);
   f.g.append('g').selectAll('path').data(avr).join('path').attr('d',d3.symbol(d3.symbolTriangle,70)).attr('transform',r=>`translate(${cx(r)},${-2}) rotate(180)`).attr('fill',r=>avs.filter(a=>a.date===r.date).every(isLoose)?css('--green'):avRed);
   // clusters of avalanche days, each drawn as a small rose above the chart
-  const RR=f.iw<500?9:17,sep=2*RR+7,bwx=x.bandwidth();
+  const RR=f.iw<500?10:21,sep=2*RR+4,bwx=x.bandwidth();
   let cl=[];for(const r of avr){const c=cl[cl.length-1];if(c&&(cx(r)-cx(c.days[c.days.length-1])<3.5*bwx))c.days.push(r);else cl.push({days:[r]});}
   const mid=c=>(cx(c.days[0])+cx(c.days[c.days.length-1]))/2;
   for(let again=true;again;){again=false;for(let i=1;i<cl.length;i++)if(mid(cl[i])-mid(cl[i-1])<sep+1){cl[i-1].days.push(...cl[i].days);cl.splice(i,1);again=true;break;}}
@@ -278,52 +278,59 @@ const ASP={north:0,northeast:1,east:2,southeast:3,south:4,southwest:5,west:6,nor
 const ASPL=['N','NE','E','SE','S','SW','W','NW'];
 const feet=t=>{if(!t)return null;const m=String(t).replace(/,/g,'').match(/([\d.]+)\s*(['"])/);if(!m)return null;return m[2]==='"'?+m[1]/12:+m[1];};
 const band=ft=>ft==null?null:ft<10500?0:ft<11000?1:2; // 0 below, 1 near, 2 above
-const mix=(sl,lo)=>[sl?sl+' slab'+(sl>1?'s':''):'',lo?lo+' loose':''].filter(Boolean).join(', ')||'0';
 const isLoose=a=>/loose/i.test(a.type||'');
 const avDayCount=()=>{const m={};for(const a of avs)m[a.date]=(m[a.date]||0)+1;return m;};
-function miniRose(g,list,R,label){
-  const cnt=Array.from({length:8},()=>[0,0,0]),lc=Array.from({length:8},()=>[0,0,0]);let excl=0;
-  for(const a of list){const i=ASP[(a.aspect||'').trim().toLowerCase()],b=band(feet(a.elevation));if(i==null||b==null){excl++;continue;}cnt[i][b]++;if(isLoose(a))lc[i][b]++;}
-  const max=Math.max(1,...cnt.flat()),base=css('--grid'),hot=css('--orange'),gold=css('--green'),line=css('--mute');
-  const pt=(r,deg)=>{const t=(deg-90)*Math.PI/180;return [r*Math.cos(t),r*Math.sin(t)];};
-  const rad=[0,R*.46,R*.76,R],tips=[];
-  for(let i=0;i<8;i++)for(let b=0;b<3;b++){
-    const r0=rad[2-b],r1=rad[3-b],a0=i*45-22.5,a1=i*45+22.5,n=cnt[i][b];
-    const p=[pt(r1,a0),pt(r1,a1),pt(r0,a1),pt(r0,a0)];
-    g.append('path').attr('d',(r0===0?'M0,0':`M${p[3]}`)+`L${p[0]}L${p[1]}L${p[2]}`+(r0===0?'Z':`L${p[3]}Z`))
-      .attr('fill',n?d3.interpolateRgb(base,n>lc[i][b]?hot:gold)(.35+.65*n/max):base).attr('stroke',line).attr('stroke-width',.5).attr('stroke-opacity',.6);
-    if(n)tips.push(`${ASPL[i]} ${['below','near','above'][b]} treeline: ${mix(n-lc[i][b],lc[i][b])}`);
+// avalanche type -> key, label and colour (slabs in reds/oranges, loose in greens)
+const TYPES=[['hs','Hard slab','--red'],['ss','Soft slab','--orange'],['sl','Slab, type not given','--slab'],['wl','Wet loose','--green'],['dl','Dry loose','--dloose']];
+const tkey=a=>{const t=(a.type||'').toLowerCase();return /hard/.test(t)?'hs':/soft/.test(t)?'ss':/loose/.test(t)?(/wet/.test(t)?'wl':'dl'):'sl';};
+const tcol=k=>css(TYPES.find(t=>t[0]===k)[2]);
+const tlab=k=>TYPES.find(t=>t[0]===k)[1];
+function roseCounts(list){
+  const cells=Array.from({length:24},()=>({n:0,t:{}}));let excl=0;
+  for(const a of list){const i=ASP[(a.aspect||'').trim().toLowerCase()],b=band(feet(a.elevation));if(i==null||b==null){excl++;continue;}const c=cells[b*8+i];c.n++;const k=tkey(a);c.t[k]=(c.t[k]||0)+1;}
+  return {cells,excl,max:Math.max(1,...cells.map(c=>c.n))};
+}
+const cellText=c=>c.n?TYPES.filter(t=>c.t[t[0]]).map(t=>c.t[t[0]]+' '+t[1].toLowerCase()).join(', '):'0';
+// draw one rose into group g centred at (cx,cy); rings: outer below, middle near, centre above treeline
+function roseCells(g,rc,cx,cy,R,opts){
+  const rad=[0,R*.46,R*.76,R],base=css('--grid'),line=css('--mute');
+  const pt=(r,deg)=>{const t=(deg-90)*Math.PI/180;return [cx+r*Math.cos(t),cy+r*Math.sin(t)];};
+  const lerp=(p,q,f)=>[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f];
+  for(let b=0;b<3;b++)for(let i=0;i<8;i++){
+    const r0=rad[2-b],r1=rad[3-b],a0=i*45-22.5,a1=i*45+22.5,c=rc.cells[b*8+i];
+    const O0=pt(r1,a0),O1=pt(r1,a1),I0=pt(r0,a0),I1=pt(r0,a1);
+    const cg=g.append('g');
+    if(!c.n)cg.append('path').attr('d',`M${I0}L${O0}L${O1}L${I1}Z`).attr('fill',base);
+    else{let f0=0;const op=opts.minOp+(1-opts.minOp)*c.n/rc.max;
+      for(const [k] of TYPES){const m=c.t[k];if(!m)continue;const f1=f0+m/c.n;
+        cg.append('path').attr('d',`M${lerp(I0,I1,f0)}L${lerp(O0,O1,f0)}L${lerp(O0,O1,f1)}L${lerp(I0,I1,f1)}Z`).attr('fill',tcol(k)).attr('fill-opacity',op);f0=f1;}}
+    cg.append('path').attr('d',`M${I0}L${O0}L${O1}L${I1}Z`).attr('fill','none').attr('stroke',line).attr('stroke-width',opts.sw).attr('stroke-opacity',.6);
+    if(opts.titles)cg.append('title').text(`${ASPL[i]}, ${['below','near','above'][b]} treeline: ${cellText(c)}`);
+    if(opts.labels&&c.n){const [x,y]=pt((r0+r1)/2+(r0===0?R*.06:0),i*45);g.append('text').attr('class','cnt').attr('x',x).attr('y',y).attr('text-anchor','middle').attr('dy','0.35em').text(c.n);}
   }
-  g.append('text').attr('y',-R-3).attr('text-anchor','middle').style('font-size','8px').style('fill',line).text('N');
-  g.append('title').text(label+(tips.length?'\n'+tips.join('\n'):'')+(excl?`\n${excl} without aspect or elevation`:''));
+  return pt;
+}
+function miniRose(g,list,R,label){
+  const rc=roseCounts(list),tips=[];
+  roseCells(g,rc,0,0,R,{minOp:.55,sw:.5,titles:false,labels:false});
+  rc.cells.forEach((c,k)=>{if(c.n)tips.push(`${ASPL[k%8]} ${['below','near','above'][Math.floor(k/8)]} treeline: ${cellText(c)}`);});
+  g.append('text').attr('y',-R-3).attr('text-anchor','middle').style('font-size','9px').style('fill',css('--mute')).text('N');
+  g.append('title').text(label+(tips.length?'\n'+tips.join('\n'):'')+(rc.excl?`\n${rc.excl} without aspect or elevation`:''));
 }
 function drawRose(list){
   const el=document.getElementById('rose');el.replaceChildren();
-  const N=340,c=N/2,R=118,rad=[0,R*.46,R*.76,R];
-  const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${N} ${N+28}`).attr('role','img');
-  const cnt=Array.from({length:8},()=>[0,0,0]),lc=Array.from({length:8},()=>[0,0,0]);let excl=0;
-  for(const a of list){const i=ASP[(a.aspect||'').trim().toLowerCase()],b=band(feet(a.elevation));if(i==null||b==null){excl++;continue;}cnt[i][b]++;if(isLoose(a))lc[i][b]++;}
-  const max=Math.max(1,...cnt.flat());
-  const col=d3.scaleLinear([0,max],[0,1]);
-  const base=css('--grid'),hot=css('--orange'),gold=css('--green');
-  const pt=(r,deg)=>{const t=(deg-90)*Math.PI/180;return [c+r*Math.cos(t),c+r*Math.sin(t)];};
-  // ring index on screen: outer = below (b=0) -> radii [2R/3,R]; middle = near; inner = above
-  const ringR=b=>[rad[2-b],rad[3-b]];
-  for(let i=0;i<8;i++)for(let b=0;b<3;b++){
-    const [r0,r1]=ringR(b),a0=i*45-22.5,a1=i*45+22.5;
-    const p=[pt(r1,a0),pt(r1,a1),pt(r0,a1),pt(r0,a0)];
-    const n=cnt[i][b];
-    svg.append('path').attr('class','cell').attr('d',(r0===0?`M${c},${c}`:`M${p[3]}`)+`L${p[0]}L${p[1]}L${p[2]}`+(r0===0?'Z':`L${p[3]}Z`))
-      .attr('fill',n?d3.interpolateRgb(base,n>lc[i][b]?hot:gold)(.25+.75*col(n)):base).append('title').text(`${ASPL[i]}, ${['below','near','above'][b]} treeline: ${mix(n-lc[i][b],lc[i][b])}`);
-    if(n){const [x,y]=pt((r0+r1)/2+(r0===0?R*.06:0),i*45),sl=n-lc[i][b],lo=lc[i][b];
-      const t=svg.append('text').attr('class','cnt').attr('x',x).attr('y',y).attr('text-anchor','middle').attr('dy','0.35em');
-      if(sl&&lo){t.append('tspan').text(sl);t.append('tspan').text('+');t.append('tspan').attr('class','lo').text(lo);}else t.text(n);}
-  }
+  const N=400,c=N/2,R=150;
+  const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${N} ${N+24}`).attr('role','img');
+  const rc=roseCounts(list);
+  const pt=roseCells(svg,rc,c,c,R,{minOp:.5,sw:1,titles:true,labels:true});
   for(let i=0;i<8;i++){const [x,y]=pt(R,i*45-22.5);svg.append('line').attr('class','spoke').attr('x1',c).attr('y1',c).attr('x2',x).attr('y2',y);}
-  for(const [lab,deg] of [['N',0],['E',90],['S',180],['W',270]]){const [x,y]=pt(R+18,deg);svg.append('text').attr('class','dir').attr('x',x).attr('y',y).attr('text-anchor','middle').attr('dy','0.35em').text(lab);}
-  svg.append('text').attr('x',c).attr('y',N+18).attr('text-anchor','middle').style('fill',css('--mute')).text('Outer: below  ·  Middle: near  ·  Centre: above treeline');
-  const shown=list.length-excl,nl=list.filter(isLoose).length;
-  document.getElementById('rosenote').textContent=`${shown} avalanche${shown===1?'':'s'} on the rose`+(nl?`, ${nl} of them loose`:'')+(excl?` (${excl} excluded: no aspect or elevation)`:'')+'.';
+  for(const [lab,deg] of [['N',0],['E',90],['S',180],['W',270]]){const [x,y]=pt(R+20,deg);svg.append('text').attr('class','dir').attr('x',x).attr('y',y).attr('text-anchor','middle').attr('dy','0.35em').text(lab);}
+  svg.append('text').attr('x',c).attr('y',N+14).attr('text-anchor','middle').style('fill',css('--mute')).text('Outer: below  ·  Middle: near  ·  Centre: above treeline');
+  const shown=list.length-rc.excl;
+  document.getElementById('rosenote').textContent=`${shown} avalanche${shown===1?'':'s'} on the rose`+(rc.excl?` (${rc.excl} excluded: no aspect or elevation)`:'')+'.';
+  // legend: only the types present
+  const lg=document.getElementById('roseleg');lg.replaceChildren();
+  for(const [k,lab,v] of TYPES){if(!list.some(a=>tkey(a)===k))continue;const sp=document.createElement('span'),sw=document.createElement('i');sw.className='sw';sw.style.background=`var(${v})`;sp.append(sw,lab);lg.append(sp);}
 }
 function drawAvTable(list){
   const tb=document.querySelector('#avtable tbody');tb.replaceChildren();
@@ -337,7 +344,7 @@ function drawAvTable(list){
     tr.insertCell().textContent=a.aspect||'–';
     const ef=feet(a.elevation);tr.insertCell().textContent=ef==null?'–':U==='us'?Math.round(ef).toLocaleString()+' ft':Math.round(ef*0.3048).toLocaleString()+' m';
     tr.insertCell().textContent=a.trigger||'–';
-    const tp=tr.insertCell();const mk=document.createElement('i');mk.className='sw';mk.style.cssText='margin-right:6px;vertical-align:-1px;background:var('+(isLoose(a)?'--green':'--orange')+')';mk.title=isLoose(a)?'Loose':'Slab';tp.append(mk,a.type||'–');if(a.type_from){const st=document.createElement('span');st.textContent='*';st.title=(a.type_from==='comments'?'Type taken from the observer\'s comments':'Type added on this page from local knowledge')+'; the UAC report leaves Avalanche Type blank';tp.append(st);}if(a.problem||a.weak_layer){const p=document.createElement('p');p.className='sub';p.textContent=[a.problem,a.weak_layer].filter(Boolean).join(' · ');tp.append(p);}
+    const tp=tr.insertCell();const mk=document.createElement('i');mk.className='sw';mk.style.cssText='margin-right:6px;vertical-align:-1px;background:var('+TYPES.find(t=>t[0]===tkey(a))[2]+')';mk.title=tlab(tkey(a));tp.append(mk,a.type||'–');if(a.type_from){const st=document.createElement('span');st.textContent='*';st.title=(a.type_from==='comments'?'Type taken from the observer\'s comments':'Type added on this page from local knowledge')+'; the UAC report leaves Avalanche Type blank';tp.append(st);}if(a.problem||a.weak_layer){const p=document.createElement('p');p.className='sub';p.textContent=[a.problem,a.weak_layer].filter(Boolean).join(' · ');tp.append(p);}
     tr.insertCell().textContent=fmtLen(a.depth,'cm');
     tr.insertCell().textContent=fmtLen(a.width,'m');
   }

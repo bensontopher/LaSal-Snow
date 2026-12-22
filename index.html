@@ -130,7 +130,7 @@ h2{font-size:22px;margin-bottom:6px}
       <div class="rosebox"><div id="rose"></div><div class="leg roseleg"><span><i class="sw" style="background:var(--orange)"></i>Slab</span><span><i class="sw" style="background:var(--green)"></i>Loose (point release)</span><span>1+1 = slab + loose</span></div><p class="rosenote" id="rosenote"></p></div>
       <div class="tablewrap"><table class="avtable" id="avtable"><thead><tr><th>Date</th><th>Location</th><th>Aspect</th><th>Elevation</th><th>Trigger</th><th>Type / problem</th><th>Depth</th><th>Width</th></tr></thead><tbody></tbody></table></div>
     </div>
-    <p class="note">The rose counts avalanches by the slope's aspect (direction it faces) and elevation band: outer ring below treeline (under 3,200 m / 10,500 ft), middle ring near treeline (3,200–3,353 m / 10,500–11,000 ft), centre above treeline (3,353 m / 11,000 ft and higher). These bands are approximate. Slab avalanches are orange and loose avalanches (point releases, wet or dry) are green; a cell with both shows the counts as slab + loose. Avalanches with no type reported are counted with the slabs. Avalanches reported without an aspect or elevation are left out of the rose and counted as excluded. With metric units, depths, widths and elevations are converted from the feet and inches UAC reports.</p>
+    <p class="note">The rose counts avalanches by the slope's aspect (direction it faces) and elevation band: outer ring below treeline (under 3,200 m / 10,500 ft), middle ring near treeline (3,200–3,353 m / 10,500–11,000 ft), centre above treeline (3,353 m / 11,000 ft and higher). These bands are approximate. Slab avalanches are orange and loose avalanches (point releases, wet or dry) are green; a cell with both shows the counts as slab + loose. Avalanches with no type reported are counted with the slabs, unless the observer's comments describe a loose slide or point release; those are counted as loose and marked * in the table. Avalanches reported without an aspect or elevation are left out of the rose and counted as excluded. With metric units, depths, widths and elevations are converted from the feet and inches UAC reports.</p>
   </section>
 
   <section class="card" id="temp">
@@ -278,7 +278,7 @@ const ASP={north:0,northeast:1,east:2,southeast:3,south:4,southwest:5,west:6,nor
 const ASPL=['N','NE','E','SE','S','SW','W','NW'];
 const feet=t=>{if(!t)return null;const m=String(t).replace(/,/g,'').match(/([\d.]+)\s*(['"])/);if(!m)return null;return m[2]==='"'?+m[1]/12:+m[1];};
 const band=ft=>ft==null?null:ft<10500?0:ft<11000?1:2; // 0 below, 1 near, 2 above
-const mix=(sl,lo)=>[sl?sl+' slab'+(sl>1?'s':''):'',lo?lo+' loose':''].filter(Boolean).join(', ');
+const mix=(sl,lo)=>[sl?sl+' slab'+(sl>1?'s':''):'',lo?lo+' loose':''].filter(Boolean).join(', ')||'0';
 const isLoose=a=>/loose/i.test(a.type||'');
 const avDayCount=()=>{const m={};for(const a of avs)m[a.date]=(m[a.date]||0)+1;return m;};
 function miniRose(g,list,R,label){
@@ -337,7 +337,7 @@ function drawAvTable(list){
     tr.insertCell().textContent=a.aspect||'–';
     const ef=feet(a.elevation);tr.insertCell().textContent=ef==null?'–':U==='us'?Math.round(ef).toLocaleString()+' ft':Math.round(ef*0.3048).toLocaleString()+' m';
     tr.insertCell().textContent=a.trigger||'–';
-    const tp=tr.insertCell();const mk=document.createElement('i');mk.className='sw';mk.style.cssText='margin-right:6px;vertical-align:-1px;background:var('+(isLoose(a)?'--green':'--orange')+')';mk.title=isLoose(a)?'Loose':'Slab';tp.append(mk,a.type||'–');if(a.problem||a.weak_layer){const p=document.createElement('p');p.className='sub';p.textContent=[a.problem,a.weak_layer].filter(Boolean).join(' · ');tp.append(p);}
+    const tp=tr.insertCell();const mk=document.createElement('i');mk.className='sw';mk.style.cssText='margin-right:6px;vertical-align:-1px;background:var('+(isLoose(a)?'--green':'--orange')+')';mk.title=isLoose(a)?'Loose':'Slab';tp.append(mk,a.type||'–');if(a.type_from==='comments'){const st=document.createElement('span');st.textContent='*';st.title='Type taken from the observer\'s comments; the UAC report leaves Avalanche Type blank';tp.append(st);}if(a.problem||a.weak_layer){const p=document.createElement('p');p.className='sub';p.textContent=[a.problem,a.weak_layer].filter(Boolean).join(' · ');tp.append(p);}
     tr.insertCell().textContent=fmtLen(a.depth,'cm');
     tr.insertCell().textContent=fmtLen(a.width,'m');
   }

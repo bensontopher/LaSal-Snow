@@ -191,7 +191,8 @@ UAC = "https://utahavalanchecenter.org"
 UAC_LIST = UAC + "/avalanches/moab"
 SEASON_START = "2026-10-01"
 DETAIL_FIELDS = {"Region": "area", "Elevation": "elevation", "Aspect": "aspect", "Avalanche Type": "type",
-                 "Avalanche Problem": "problem", "Weak Layer": "weak_layer", "Vertical": "vertical"}
+                 "Avalanche Problem": "problem", "Weak Layer": "weak_layer", "Vertical": "vertical",
+                 "Comments": "comments"}
 
 
 def _text(h):
@@ -243,7 +244,13 @@ def update_avalanches(data):
         a = {**{k: "" for k in ["area", "elevation", "aspect", "type", "problem", "weak_layer", "vertical"]}, **old, **r}
         if r["id"] not in stored:
             try:
-                a.update(uac_detail(fetch(f"{UAC}/avalanche/{r['id']}")))
+                det = uac_detail(fetch(f"{UAC}/avalanche/{r['id']}"))
+                comments = det.pop("comments", "")
+                a.update(det)
+                # no type given, but the observer describes a loose slide: record it as loose
+                if not a.get("type") and re.search(r"point.?release|\bloose\b|sluff", comments, re.I):
+                    a["type"] = "Wet Loose" if re.search(r"\bwet\b", comments, re.I) else "Dry Loose"
+                    a["type_from"] = "comments"
             except Exception as e:
                 print(f"UAC avalanche {r['id']}: details not read ({e})")
         new.append(a)

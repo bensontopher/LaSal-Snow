@@ -833,7 +833,8 @@ def update_danger(data, today):
             if day is None or day < oldest:
                 break
             add(day, src, "latest forecast chain")
-            url = prev
+            # a query string gets past a stale cached 403 that UAC's server sometimes keeps for the plain URL
+            url = prev and prev + ("&" if "?" in prev else "?") + f"t={int(time.time())}"
     except Exception as e:
         print(f"UAC forecast chain stopped ({e})")
     for back in range(5, -1, -1):

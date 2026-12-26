@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: "13 11 * * *"   # 4:13 am Mountain Standard Time (5:13 am during daylight time)
     - cron: "43 12 * * *"   # 5:43 am MST backup, in case the first run was skipped or data was late
+    - cron: "37 14 * * *"   # 7:37 am MST, after the UAC issues the day's forecast (around 7 am)
   workflow_dispatch:         # lets you run it by hand from the Actions tab
   push:
     branches: [main]

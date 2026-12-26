@@ -778,41 +778,77 @@ def band_max(cells):
     return [max(cells[b * 8:(b + 1) * 8], key=DANGER_ORDER.index) for b in range(3)]
 
 
-def uac_danger_day(day):
-    """Danger for one day from that day's Moab forecast, or None if there was no forecast that day."""
-    page = fetch(f"{UAC}/forecast/moab/{day.month}/{day.day}/{day.year}")
+def _uac_forecast(page):
+    """(issued date, rose cells or None, previous-forecast URL) from a Moab forecast page."""
     m = re.search(r'Issued by[^<]*<br\s*/?>\s*<span class="nowrap">([^<]+)</span>', page)
-    if not m or f"{MONTHS[day.month - 1]} {day.day}, {day.year}" not in m.group(1):
-        return None  # UAC shows its latest forecast when there is none for the date asked
+    day = None
+    if m:
+        dm = re.search(r"(" + "|".join(MONTHS) + r") (\d{1,2}), (\d{4})", m.group(1))
+        if dm:
+            day = dt.date(int(dm.group(3)), MONTHS.index(dm.group(1)) + 1, int(dm.group(2)))
     im = re.search(r'compass-width[^>]*?src="([^"]+)"', page)
-    if not im:
-        return None
-    src = im.group(1) if im.group(1).startswith("http") else UAC + im.group(1)
+    src = None if not im else (im.group(1) if im.group(1).startswith("http") else UAC + im.group(1))
+    pm = re.search(r'<a href="([^"]+)">&lt; Previous forecast</a>', page)
+    return day, src, (pm.group(1) if pm else None)
+
+
+def _danger_from(day, src):
     cells = rose_cells(fetch_bytes(src))
     above, near, below = band_max(cells)
     return dict(date=day.isoformat(), above=above, near=near, below=below, rose=cells)
 
 
+def uac_danger_day(day):
+    """Danger for one day from that day's Moab forecast URL, or None if there was no forecast that day."""
+    page = fetch(f"{UAC}/forecast/moab/{day.month}/{day.day}/{day.year}?t={int(time.time())}", tries=1)
+    d, src, _ = _uac_forecast(page)
+    if d != day or not src:
+        return None  # UAC shows its latest forecast when there is none for the date asked
+    return _danger_from(day, src)
+
+
 def update_danger(data, today):
-    """Fill the last few days' danger (UAC issues the day's forecast around 7 am)."""
+    """Fill the last few days' danger. Starts from UAC's latest Moab forecast and follows its "Previous forecast" links,
+    because a day's forecast is not always at its plain date URL (a re-issued one gets a "-1" suffix and the plain URL
+    answers 403). Days still missing are then tried by date URL."""
     stored = {d["date"]: d for d in data.get("danger", [])}
+    oldest = today - dt.timedelta(days=5)
     changed = False
-    for back in range(4, -1, -1):
-        day = today - dt.timedelta(days=back)
+
+    def add(day, src, how):
+        nonlocal changed
         k = day.isoformat()
-        if k < SEASON_START or k in stored:
+        if k < SEASON_START or k in stored or not src:
+            return
+        d = _danger_from(day, src)
+        stored[k] = d
+        changed = True
+        print(f"{k}: UAC danger above/near/below treeline {d['above']}/{d['near']}/{d['below']} ({how})")
+
+    url, seen = f"{UAC}/forecast/moab?t={int(time.time())}", 0
+    try:
+        while url and seen < 8:
+            day, src, prev = _uac_forecast(fetch(url, tries=2))
+            seen += 1
+            if day is None or day < oldest:
+                break
+            add(day, src, "latest forecast chain")
+            url = prev
+    except Exception as e:
+        print(f"UAC forecast chain stopped ({e})")
+    for back in range(5, -1, -1):
+        day = today - dt.timedelta(days=back)
+        if day.isoformat() in stored or day.isoformat() < SEASON_START:
             continue
         try:
             d = uac_danger_day(day)
         except Exception as e:
-            if "HTTP Error 403" in str(e) or "HTTP Error 404" in str(e):
-                continue  # UAC answers 403/404 for a date with no forecast (yet)
-            print(f"{k}: UAC danger not read ({e})")
+            print(f"{day}: no UAC forecast at its date URL ({str(e)[-60:]})")
             continue
         if d:
-            stored[k] = d
+            stored[day.isoformat()] = d
             changed = True
-            print(f"{k}: UAC danger above/near/below treeline {d['above']}/{d['near']}/{d['below']}")
+            print(f"{day}: UAC danger above/near/below treeline {d['above']}/{d['near']}/{d['below']} (date URL)")
     if changed:
         data["danger"] = sorted(stored.values(), key=lambda d: d["date"])
     return changed

@@ -116,6 +116,19 @@ h2{font-size:22px;margin-bottom:6px}
     <p class="note"><a href="#about-snow">How to read this chart</a></p>
   </section>
 
+  <section class="card" id="nsf">
+    <h2>Gold Basin: near-surface faceting (top <span class="u" data-m="10 cm" data-us="4 in">10 cm</span>)</h2>
+    <div class="leg">
+      <span>Faceting hours per day, coloured by the day's strongest gradient vs critical:</span>
+      <span><i class="sw" style="background:var(--green)"></i>under 1</span><span><i class="sw" style="background:var(--fac1)"></i>1–1.5</span><span><i class="sw" style="background:var(--orange)"></i>1.5–2</span><span><i class="sw" style="background:var(--red)"></i>2+</span>
+      <span><i class="ln" style="border-width:2.5px;border-color:var(--violet)"></i><span>Faceting hours since the surface was last buried (right axis)</span></span>
+      <span><i class="ln" style="border-top-style:dashed;border-color:var(--ink)"></i><span>Faceted surface buried by new snow</span></span>
+    </div>
+    <div class="fig" id="f-nsf" style="min-height:230px"></div>
+    <div id="nsf-layers"></div>
+    <p class="note">The faceting index on the snow chart spreads the cold evenly through the whole snowpack, so it misses the strong gradients that build in the top few centimetres on clear, cold nights. This chart comes from a model that works out the temperature through the snowpack hour by hour, driven by the snow surface temperature measured at the Gold Basin weather station, with the ground at 0 °C and the depth and density of the snow from the SNOTEL site. Each hour, the temperature difference across the top 10 cm is compared with the critical gradient used for the faceting index (1 °C per 10 cm at 0 °C, plus 1 for every 5 °C colder). A day with 5 cm or more of new snow buries the surface; if it had at least 12 faceting hours since the last such snowfall, it is listed as a buried faceted layer. The model is for one flat, open site: sunny south aspects facet less in the day and shaded north aspects more, and wind can strip or bury the surface. Use it as a pointer for where to dig, not a substitute for a snow pit. Hours with no surface reading are estimated from the station's air temperature and dew point.</p>
+  </section>
+
   <section class="card" id="wind">
     <h2>Pre-Laurel Peak (<span class="u" data-m="3,568 m" data-us="11,706 ft">3,568 m</span>): wind</h2>
     <div class="leg">
@@ -196,7 +209,7 @@ const PTS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','W
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const fx=(v,d,u)=>v==null?'–':(d?v.toFixed(d):String(Math.round(v)))+' '+u;
 const GB_ELEV=3069;
-let rows=[],raw=[],U='metric';
+let rows=[],raw=[],U='metric',nsfBuried=[];
 try{const q=new URLSearchParams(location.search).get('units');const sv=localStorage.getItem('lasal-units');U=(q==='us'||q==='metric')?q:(sv==='us'?'us':'metric');}catch(e){}
 const UN={metric:{snow:'cm',water:'mm',temp:'°C',wind:'km/h',elev:'m',wd:1},us:{snow:'in',water:'in',temp:'°F',wind:'mph',elev:'ft',wd:2}};
 const u=k=>UN[U][k];
@@ -294,6 +307,39 @@ function drawSnow(){
   pillG.raise();
   xaxis(f,x);
   hover(f,x,r=>[...(avc[r.date]?['▼ Avalanches reported: '+avc[r.date]]:[]),'Estimated new snow: '+fx(r.ns,0,u('snow')),'Snow depth: '+fx(r.dep,0,u('snow'))+(r.ch==null?'':' ('+(r.ch>0?'+':r.ch<0?'−':'±')+Math.abs(Math.round(r.ch))+' '+u('snow')+')'),...(r.fi==null?[]:['Faceting index: '+r.fi.toFixed(2)+' – '+facName(r.fi),'  snow surface low '+(U==='us'?Math.round(r.tsl*9/5+32)+' °F':r.tsl.toFixed(1)+' °C')+' ('+r.tsrc+')','  gradient '+(U==='us'?(r.tgd*5.49).toFixed(1)+' vs critical '+(r.tcr*5.49).toFixed(1)+' °F per ft':r.tgd.toFixed(1)+' vs critical '+r.tcr.toFixed(1)+' °C per 10 cm')+', snowpack about '+(U==='us'?Math.round(r.tsn*9/5+32)+' °F':r.tsn.toFixed(0)+' °C')]),'Precipitation: '+fx(r.pr,u('wd'),u('water'))+(r.prNoise?' (gauge read '+r.prRaw.toFixed(u('wd'))+' '+u('water')+' with no new snow: not counted)':''),'Snow water equivalent change: '+(r.sc==null?'–':(r.sc>0?'+':r.sc<0?'−':'±')+Math.abs(r.sc).toFixed(u('wd'))+' '+u('water'))+(r.sgNoise?' (snow depth did not rise: not counted as gained)':'')]);
+}
+function drawNsf(){
+  const f=frame('f-nsf',230,'Hours each day that the top 10 cm of the Gold Basin snowpack were above the critical faceting gradient, with faceting hours accumulated since the surface was last buried by new snow on the right axis',52,18),x=xs(f),vio=css('--violet'),ink=css('--ink'),mute=css('--mute');
+  const y=d3.scaleLinear([0,24],[f.ih,0]),y2=d3.scaleLinear([0,Math.max(100,d3.max(rows,r=>r.nacc||0)*1.1)],[f.ih,0]).nice();
+  grid(f,y);f.g.select('.gr').call(d3.axisLeft(y).tickValues([0,6,12,18,24]).tickSize(-f.iw).tickFormat('')).call(g=>g.select('.domain').remove());
+  f.g.append('g').attr('class','ax').call(d3.axisLeft(y).tickValues([0,6,12,18,24]).tickSizeOuter(0));
+  f.g.append('text').attr('text-anchor','middle').attr('transform',`translate(-36,${f.ih/2}) rotate(-90)`).text('Hours');
+  yaxis(f,y2,true,'').append('tspan').style('fill',vio).text('Hours since buried');
+  const bw=x.bandwidth()*.7,bo=x.bandwidth()*.15;
+  f.g.append('g').selectAll('rect').data(rows.filter(r=>r.nh>0)).join('rect').attr('x',r=>x(r.date)+bo).attr('width',bw).attr('y',r=>y(r.nh)).attr('height',r=>f.ih-y(r.nh)).attr('rx',1.5).attr('fill',r=>facCol(r.nr));
+  const cx=r=>x(r.date)+x.bandwidth()/2;
+  f.g.append('path').datum(rows).attr('fill','none').attr('stroke',vio).attr('stroke-width',2.5).attr('stroke-linejoin','round').attr('d',d3.line().defined(r=>r.nacc!=null).x(cx).y(r=>y2(r.nacc)));
+  const bl=nsfBuried.filter(b=>x(b.buried)!=null);
+  const big=[...bl].sort((p,q)=>q.facet_hours-p.facet_hours);
+  const shown=new Set();for(const b of big){const bx=x(b.buried);if([...shown].every(o=>Math.abs(x(o.buried)-bx)>=36)){shown.add(b);}}
+  const bg=f.g.append('g').selectAll('g').data(bl).join('g').attr('transform',b=>`translate(${x(b.buried)-x.step()*x.paddingInner()/2},0)`);
+  bg.append('line').attr('y1',-4).attr('y2',f.ih).attr('stroke',ink).attr('stroke-width',1.3).attr('stroke-dasharray','4 3');
+  bg.filter(b=>shown.has(b)).append('text').attr('x',3).attr('y',-6).style('font-size','11px').style('fill',ink).style('font-weight',600).attr('text-anchor',b=>x(b.buried)>f.iw-60?'end':'start').text(b=>b.facet_hours+' h');
+  bg.append('title').text(b=>`Buried ${fDay(parse(b.buried))}: ${b.facet_hours} faceting hours since ${b.formed_from?fDay(parse(b.formed_from)):'the last snowfall'}`);
+  xaxis(f,x);
+  const gU=v=>U==='us'?(v*5.49).toFixed(1)+' °F/ft':v.toFixed(1)+' °C per 10 cm';
+  hover(f,x,r=>r.nh==null?['No near-surface model value']:['Faceting hours (top '+(U==='us'?'4 in':'10 cm')+'): '+r.nh,'Strongest gradient: '+gU(r.ng)+' ('+r.nr.toFixed(1)+'× critical)','Hours since last buried: '+r.nacc,...(r.nest?['('+r.nest+' h of surface temperature estimated)']:[])]);
+  // buried layer list
+  const box=document.getElementById('nsf-layers');box.replaceChildren();
+  if(!nsfBuried.length)return;
+  const h=document.createElement('p');h.className='note';h.style.margin='10px 0 4px';h.innerHTML='<b>Buried faceted layers this season</b> (newest first; snow on top is the new snow since, before settling)';box.append(h);
+  const ul=document.createElement('ul');ul.className='note';ul.style.margin='0 0 6px';ul.style.paddingLeft='18px';
+  for(const b of [...nsfBuried].reverse()){
+    const on=d3.sum(rows.filter(r=>r.date>=b.buried),r=>r.ns||0),li=document.createElement('li');
+    li.textContent=`${fDay(parse(b.buried))}: buried after ${b.facet_hours} faceting hours${b.formed_from?' (surface exposed since '+fDay(parse(b.formed_from))+')':''}; about ${Math.round(on)} ${u('snow')} of new snow on top since.`;
+    ul.append(li);
+  }
+  box.append(ul);
 }
 function drawTemp(){
   const f=frame('f-temp',240,'Gold Basin daily average temperature with low-to-high range in °C, with estimated freezing level in metres on the right axis',62),x=xs(f),v=css('--violet'),blue=css('--blue');
@@ -536,12 +582,12 @@ function applyUnits(redraw){
   if(redraw)drawAll();
 }
 document.querySelectorAll('#units button').forEach(b=>b.addEventListener('click',()=>{if(U===b.dataset.units)return;U=b.dataset.units;try{localStorage.setItem('lasal-units',U);}catch(e){}if(raw.length)applyUnits(true);}));
-const drawAll=()=>{if(rows.length){drawSnow();drawDanger();drawTemp();drawWind();}drawAv();try{drawMap();}catch(e){console.error(e);}};
+const drawAll=()=>{if(rows.length){drawSnow();try{drawNsf();}catch(e){console.error(e);}drawDanger();drawTemp();drawWind();}drawAv();try{drawMap();}catch(e){console.error(e);}};
 const kpi=(id,val,unit,tail)=>document.getElementById(id).replaceChildren(val==null?'–':val+' ',Object.assign(document.createElement('small'),{textContent:val==null?'':unit+(tail?' · '+tail:'')}));
 const histP=fetch('avalanches_history.json').then(r=>r.ok?r.json():null).then(h=>{hist=(h&&h.avalanches)||[];}).catch(()=>{hist=[];});
 fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(async d=>{await histP;
-  rows=d.rows.map(r=>({date:r.date,dep:r.gb_depth_cm,swe:r.gb_swe_mm,pr:r.gb_prcp_mm,tavg:r.gb_tavg_c,tmax:r.gb_tmax_c,tmin:r.gb_tmin_c,den:r.gb_density_pct,w:r.lsl_wind_kmh,g:r.lsl_gust_kmh,dir:r.lsl_wdir_deg,hrs:r.lsl_hours,src:r.lsl_src,tsfc:r.goldb_tsfc_min_c,tdmin:r.goldb_td_min_c})).sort((a,b)=>a.date<b.date?-1:1);
-  danger=Object.fromEntries((d.danger||[]).map(x=>[x.date,x]));
+  rows=d.rows.map(r=>({date:r.date,dep:r.gb_depth_cm,swe:r.gb_swe_mm,pr:r.gb_prcp_mm,tavg:r.gb_tavg_c,tmax:r.gb_tmax_c,tmin:r.gb_tmin_c,den:r.gb_density_pct,w:r.lsl_wind_kmh,g:r.lsl_gust_kmh,dir:r.lsl_wdir_deg,hrs:r.lsl_hours,src:r.lsl_src,tsfc:r.goldb_tsfc_min_c,tdmin:r.goldb_td_min_c,nh:r.nsf_h10,nr:r.nsf_r10,ng:r.nsf_g10,nacc:r.nsf_acc,nest:r.nsf_est})).sort((a,b)=>a.date<b.date?-1:1);
+  danger=Object.fromEntries((d.danger||[]).map(x=>[x.date,x]));nsfBuried=((d.nsf&&d.nsf.buried)||[]).slice();
   avs=(d.avalanches||[]).slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   rows.forEach((r,i)=>{const p=i>0?rows[i-1].dep:null,ps=i>0?rows[i-1].swe:null;r.ch=(r.dep!=null&&p!=null)?r.dep-p:null;r.ns=r.ch==null?null:Math.max(0,r.ch);r.sc=(r.swe!=null&&ps!=null)?Math.round((r.swe-ps)*10)/10:null;r.prRaw=r.pr;r.sgRaw=r.sc==null?null:Math.max(0,r.sc);r.real=r.ns>0||(r.prRaw!=null&&r.prRaw>=5);r.prNoise=r.pr!=null&&r.pr>0&&!r.real;if(r.prNoise)r.pr=0;r.sgNoise=r.sgRaw>0&&!r.real;r.sg=r.sgRaw==null?null:(r.sgNoise?0:r.sgRaw);r.fl=r.tavg==null?null:GB_ELEV+r.tavg*200;r.tg=(r.tavg==null||r.dep==null||r.dep<=0)?null:Math.max(0,-r.tavg)/r.dep*10;r.fi=facIndex(r);});
   raw=rows;
@@ -549,7 +595,7 @@ fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status
   if(d.updated)document.getElementById('asof').textContent='Last updated '+new Date(d.updated).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})+'.';
   drawAll();
   let t;new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(drawAll,80);}).observe(document.querySelector('main'));
-}).catch(e=>{for(const id of ['f-snow','f-danger','f-temp','f-wind']){const el=document.getElementById(id);el.replaceChildren();const p=document.createElement('p');p.className='err';p.textContent='Couldn’t load the data. Try reloading the page.';el.append(p);}});
+}).catch(e=>{for(const id of ['f-snow','f-nsf','f-danger','f-temp','f-wind']){const el=document.getElementById(id);el.replaceChildren();const p=document.createElement('p');p.className='err';p.textContent='Couldn’t load the data. Try reloading the page.';el.append(p);}});
 }
 </script>
 </body>

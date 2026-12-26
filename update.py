@@ -201,8 +201,17 @@ GOLDB_MW = ("https://mesowest.utah.edu/cgi-bin/droman/meso_table_mesodyn.cgi?stn
 GOLDB_NWS = "https://api.weather.gov/stations/GOLDB/observations?start={s}&end={e}"
 
 
+_GOLDB_CACHE = {}
+
+
 def goldb_mesowest(day):
-    """Hourly (dew point, surface temp) in deg C for one local day from MesoWest's table."""
+    """Hourly (dew point, surface temp, air temp, hour) in deg C for one local day from MesoWest's table (cached)."""
+    if day not in _GOLDB_CACHE:
+        _GOLDB_CACHE[day] = _goldb_mesowest(day)
+    return _GOLDB_CACHE[day]
+
+
+def _goldb_mesowest(day):
     nxt = day + dt.timedelta(days=1)
     page = fetch(GOLDB_MW.format(y=nxt.year, m=nxt.month, d=nxt.day))
     txt = re.sub(r"<[^>]+>", " ", page)
@@ -221,6 +230,7 @@ def goldb_mesowest(day):
         raise RuntimeError("GOLDB table is not in deg C")
     iD = next((i for i, h in enumerate(hdr) if h.startswith("Dew Point")), None)
     iS = next((i for i, h in enumerate(hdr) if h.startswith("Surface Temp")), None)
+    iT = next((i for i, h in enumerate(hdr) if h.startswith("Temperature")), None)
     num = lambda c: float(c) if re.match(r"^-?\d+(\.\d+)?$", c) else None
     out, prev = [], None
     for r in rows[hi + 1:]:
@@ -233,7 +243,8 @@ def goldb_mesowest(day):
         prev = h
         if cur == day:
             out.append((num(r[iD]) if iD is not None and iD < len(r) else None,
-                        num(r[iS]) if iS is not None and iS < len(r) else None))
+                        num(r[iS]) if iS is not None and iS < len(r) else None,
+                        num(r[iT]) if iT is not None and iT < len(r) else None, h))
     return out
 
 
@@ -257,8 +268,8 @@ def goldb_day(day):
     res = {}
     try:
         obs = goldb_mesowest(day)
-        sfc = [s for d, s in obs if s is not None and -60 < s < 40]
-        dew = [d for d, s in obs if d is not None and -60 < d < 40]
+        sfc = [o[1] for o in obs if o[1] is not None and -60 < o[1] < 40]
+        dew = [o[0] for o in obs if o[0] is not None and -60 < o[0] < 40]
         if len(sfc) >= 12:
             res["goldb_tsfc_min_c"] = round(min(sfc), 1)
         if len(dew) >= 12:
@@ -274,6 +285,236 @@ def goldb_day(day):
             print(f"{day}: GOLDB NWS failed ({e})")
     return res or None
 
+
+
+# ---------- Near-surface faceting model ----------
+# The bulk faceting index spreads the cold evenly through the whole snowpack, so it misses the strong gradients that build
+# in the top few centimetres on clear, cold nights. This model works out the temperature in each centimetre of the
+# snowpack hour by hour: 1-D heat conduction (implicit, 1 cm layers, 10-minute steps) driven at the top by the measured
+# GOLDB snow surface temperature (capped at 0 C) with the ground at 0 C. Depth and snow water come from the Gold Basin
+# SNOTEL; a rise in depth is added on top as new snow with its own density, and settling compresses all layers. Thermal
+# conductivity from density after Sturm et al. (1997). Each hour the gradient over the top 10 cm is compared with the same
+# temperature-dependent critical gradient as the bulk index (1 C per 10 cm at 0 C, plus 1 for every 5 C colder).
+# Hours with no surface reading are estimated from GOLDB air temperature and dew point (fitted on this station's data).
+# A day with 5 cm or more of new snow buries the surface; if the surface had 12 or more faceting hours since the last
+# such snowfall, it is recorded as a buried faceted layer.
+NSF_C_ICE = 2090.0
+NSF_BURY_CM = 5.0
+NSF_MIN_HOURS = 12
+
+
+def nsf_k(rho):
+    r = rho / 1000.0
+    return 0.023 + 0.234 * r if r < 0.156 else 0.138 - 1.01 * r + 3.233 * r * r
+
+
+def nsf_crit(tm):
+    return 1 - min(tm, 0.0) / 5.0
+
+
+def nsf_est_sfc(air, dew, hour):
+    night = 1.0 if (hour >= 18 or hour <= 7) else 0.0
+    return -1.96 + 0.55 * dew + 0.74 * air - 1.01 * night
+
+
+def nsf_hours(obs, last):
+    """24 hourly surface temps (C) for a day from GOLDB rows (dew, sfc, air, hour); gaps filled.
+    Returns (temps, n_estimated) or (None, 0) if fewer than 12 hours have a reading or an estimate."""
+    vals, est = [None] * 24, 0
+    for dew, sfc, air, h in obs:
+        if not 0 <= h < 24:
+            continue
+        if sfc is not None and -60 < sfc < 40:
+            vals[h] = sfc
+        elif vals[h] is None and air is not None and dew is not None and -60 < air < 40 and -60 < dew < 40:
+            vals[h] = ("e", nsf_est_sfc(air, dew, h))
+    have = [i for i, v in enumerate(vals) if v is not None]
+    if len(have) < 12:
+        return None, 0
+    out = []
+    for i, v in enumerate(vals):
+        if isinstance(v, tuple):
+            est += 1
+            out.append(v[1])
+        else:
+            out.append(v)
+    # fill gaps: linear between known hours; before the first, from the previous day's last hour; after the last, hold
+    known = [(i, v) for i, v in enumerate(out) if v is not None]
+    for i in range(24):
+        if out[i] is None:
+            prev = next(((j, v) for j, v in reversed(known) if j < i), None)
+            nxt = next(((j, v) for j, v in known if j > i), None)
+            if prev and nxt:
+                out[i] = prev[1] + (nxt[1] - prev[1]) * (i - prev[0]) / (nxt[0] - prev[0])
+            elif nxt:
+                out[i] = nxt[1] if last is None else last + (nxt[1] - last) * (i + 1) / (nxt[0] + 1)
+            else:
+                out[i] = prev[1]
+    return [min(0.0, t) for t in out], est
+
+
+def nsf_day(st, day, depth_cm, swe_mm, temps, est=0):
+    """Advance the model state by one day. st: dict (or None to start). temps: 24 hourly surface temps or None (no data:
+    geometry is updated, temperatures held). Returns (state, metrics or None)."""
+    H = (depth_cm or 0) / 100.0
+    if H < 0.05:
+        return {"date": day.isoformat(), "H": H, "layers": [], "T": [], "ts": None, "acc": 0, "since": None,
+                "buried": (st or {}).get("buried", [])}, None
+    st = dict(st or {})
+    layers = [list(l) for l in st.get("layers") or []]
+    T = list(st.get("T") or [])
+    oldH = st.get("H") or 0.0
+    ts_last = st.get("ts")
+    buried = list(st.get("buried") or [])
+    acc, since = st.get("acc", 0), st.get("since")
+    new_cm = (H - oldH) * 100 if layers else 0.0
+    # burial of the old surface
+    if layers and new_cm >= NSF_BURY_CM:
+        if acc >= NSF_MIN_HOURS:
+            buried.append({"buried": day.isoformat(), "formed_from": since, "facet_hours": int(acc),
+                           "new_snow_cm": round(new_cm, 1)})
+        acc, since = 0, None
+    # layers
+    if not layers:
+        rho0 = swe_mm / H if swe_mm else 250.0
+        layers = [[H, max(80.0, min(450.0, rho0))]]
+    else:
+        tot = sum(l[0] for l in layers)
+        dH = H - tot
+        if dH > 0.005:
+            mass = sum(l[0] * l[1] for l in layers)
+            dswe = max(0.0, swe_mm - mass) if swe_mm else dH * 100
+            layers.insert(0, [dH, max(50.0, min(300.0, dswe / dH))])
+        elif dH < -0.005:
+            f = H / tot
+            layers = [[l[0] * f, l[1] / f] for l in layers]
+    if swe_mm:
+        mass = sum(l[0] * l[1] for l in layers)
+        if mass > 0:
+            g = swe_mm / mass
+            layers = [[l[0], max(50.0, min(550.0, l[1] * g))] for l in layers]
+    # merge thin layers so the list stays short (keeps the top 3 as they are)
+    while len(layers) > 40:
+        i = min(range(3, len(layers) - 1), key=lambda j: layers[j][0] + layers[j + 1][0])
+        a, b = layers[i], layers[i + 1]
+        th = a[0] + b[0]
+        layers[i:i + 2] = [[th, (a[0] * a[1] + b[0] * b[1]) / th]]
+    # grid
+    n = max(5, int(round(H / 0.01)))
+    hz = H / n
+    z = [(i + 0.5) * hz for i in range(n)]
+    edges, e = [], 0.0
+    for l in layers:
+        e += l[0]
+        edges.append(e)
+    rho = []
+    for zz in z:
+        j = next((k for k, ed in enumerate(edges) if zz < ed), len(layers) - 1)
+        rho.append(layers[j][1])
+    k = [nsf_k(r) for r in rho]
+    ts0 = ts_last if ts_last is not None else (temps[0] if temps else -5.0)
+    if not T:
+        T = [ts0 * (1 - zz / H) for zz in z]
+    else:
+        m = len(T)
+        oz = [(i + 0.5) * oldH / m for i in range(m)]
+
+        def interp(x):
+            if x <= oz[0]:
+                return T[0]
+            if x >= oz[-1]:
+                return T[-1]
+            i = min(int(x / (oldH / m) - 0.5), m - 2)
+            w = (x - oz[i]) / (oz[i + 1] - oz[i])
+            return T[i] + (T[i + 1] - T[i]) * w
+        if H > oldH + 0.005:
+            top = H - oldH
+            T = [ts0 if zz < top else interp(zz - top) for zz in z]
+        else:
+            T = [interp(zz * oldH / H) for zz in z]
+    if temps is None:
+        st.update(date=day.isoformat(), H=H, layers=[[round(a, 4), round(b, 1)] for a, b in layers],
+                  T=[round(t, 2) for t in T], acc=acc, since=since, buried=buried)
+        return st, None
+    sub, dt_ = 6, 600.0
+    cap = [r * NSF_C_ICE * hz / dt_ for r in rho]
+    kint = [2 * k[i] * k[i + 1] / (k[i] + k[i + 1]) / hz for i in range(n - 1)]
+    a_top, a_bot = 2 * k[0] / hz, 2 * k[-1] / hz
+    Bc = [cap[i] + (kint[i] if i < n - 1 else 0) + (kint[i - 1] if i > 0 else 0) for i in range(n)]
+    Bc[0] += a_top
+    Bc[-1] += a_bot
+    prev = ts0
+    hours10, r10max, g10max = 0, None, None
+    for h in range(24):
+        for s in range(sub):
+            Ts = prev + (temps[h] - prev) * (s + 1) / sub
+            D = [cap[i] * T[i] for i in range(n)]
+            D[0] += a_top * Ts
+            cp, dp = [0.0] * n, [0.0] * n
+            cp[0] = -kint[0] / Bc[0] if n > 1 else 0.0
+            dp[0] = D[0] / Bc[0]
+            for i in range(1, n):
+                A = -kint[i - 1]
+                mm = Bc[i] - A * cp[i - 1]
+                cp[i] = (-kint[i] / mm) if i < n - 1 else 0.0
+                dp[i] = (D[i] - A * dp[i - 1]) / mm
+            T[-1] = dp[-1]
+            for i in range(n - 2, -1, -1):
+                T[i] = dp[i] - cp[i] * T[i + 1]
+            T = [min(0.0, t) for t in T]
+        prev = temps[h]
+        Ts = temps[h]
+        if H >= 0.12:
+            x = 0.10
+            i = min(int(x / hz - 0.5), n - 2)
+            T10 = T[i] + (T[i + 1] - T[i]) * (x - z[i]) / hz
+            g = (T10 - Ts)  # C per 10 cm (positive: warmer below)
+            r = g / nsf_crit((T10 + Ts) / 2)
+            g10max = g if g10max is None else max(g10max, g)
+            r10max = r if r10max is None else max(r10max, r)
+            if r > 1:
+                hours10 += 1
+    if hours10 and since is None:
+        since = day.isoformat()
+    acc += hours10
+    st.update(date=day.isoformat(), H=H, layers=[[round(a, 4), round(b, 1)] for a, b in layers],
+              T=[round(t, 2) for t in T], ts=round(temps[-1], 2), acc=acc, since=since, buried=buried)
+    met = None
+    if g10max is not None:
+        met = {"nsf_h10": hours10, "nsf_r10": round(r10max, 2), "nsf_g10": round(g10max, 1), "nsf_acc": int(acc),
+               "nsf_est": est}
+    return st, met
+
+
+def update_nsf(data, rows, today):
+    """Run the near-surface model forward from its saved state through the latest row. Returns True if anything changed."""
+    st = data.get("nsf")
+    if not st:
+        print("No near-surface model state yet; skipped.")
+        return False
+    last = dt.date.fromisoformat(st["date"])
+    changed = False
+    for r in rows:
+        d = dt.date.fromisoformat(r["date"])
+        if d <= last:
+            continue
+        if r.get("gb_depth_cm") is None:
+            break
+        temps, est = None, 0
+        try:
+            temps, est = nsf_hours(goldb_mesowest(d), st.get("ts"))
+        except Exception as e:
+            print(f"{d}: GOLDB hourly not reachable for the near-surface model ({e})")
+        if temps is None and (today - d).days <= 6:
+            print(f"{d}: not enough GOLDB hourly readings yet; near-surface model will catch up next run")
+            break
+        st, met = nsf_day(st, d, r["gb_depth_cm"], r.get("gb_swe_mm"), temps, est)
+        for c in ("nsf_h10", "nsf_r10", "nsf_g10", "nsf_acc", "nsf_est"):
+            r[c] = met[c] if met else None
+        print(f"{d}: near-surface faceting {met}")
+        changed = True
+    data["nsf"] = st
+    return changed
 
 
 # ---------- Utah Avalanche Center: reported avalanches (Moab region) ----------
@@ -625,9 +866,15 @@ def main():
         if row != before:
             changed.append(k)
 
+    rows.sort(key=lambda r: r["date"])
+    try:
+        nsf_changed = update_nsf(data, rows, today)
+    except Exception as e:
+        print(f"::warning::near-surface faceting model failed ({e})")
+        nsf_changed = False
     av_changed = update_avalanches(data)
     dg_changed = update_danger(data, today)
-    if not changed and not av_changed and not dg_changed:
+    if not changed and not av_changed and not dg_changed and not nsf_changed:
         print("No new data.")
         return
     rows.sort(key=lambda r: r["date"])

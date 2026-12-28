@@ -47,7 +47,14 @@ NWS = "https://api.weather.gov/stations/LSL/observations?start={s}&end={e}"
 BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 LaSal-Snow-tracker"
 
 
+_MW_DOWN = []   # set after the first MesoWest failure in a run, so later days don't wait on it again (MesoWest's legacy
+                # tables end Dec 31, 2026; the NWS feed below is the fallback)
+
+
 def fetch(url, tries=3, accept=None):
+    mw = "mesowest.utah.edu" in url
+    if mw and _MW_DOWN:
+        raise RuntimeError("MesoWest unreachable earlier in this run")
     last = None
     for i in range(tries):
         try:
@@ -59,6 +66,8 @@ def fetch(url, tries=3, accept=None):
         except Exception as e:
             last = e
             time.sleep(5 * (i + 1))
+    if mw:
+        _MW_DOWN.append(str(last))
     raise RuntimeError(f"Could not fetch {url}: {last}")
 
 
@@ -248,19 +257,37 @@ def _goldb_mesowest(day):
     return out
 
 
-def goldb_nws(day):
-    """Hourly dew points in deg C for one local day from the National Weather Service API."""
+_GOLDB_NWS_CACHE = {}
+
+
+def goldb_nws_hourly(day):
+    """Hourly (dew point, None, air temp, local hour) in deg C for one local day from the National Weather Service API
+    (cached). The NWS feed has no snow surface temperature, so the near-surface model estimates it from these."""
+    if day in _GOLDB_NWS_CACHE:
+        return _GOLDB_NWS_CACHE[day]
     s = dt.datetime.combine(day, dt.time(0), DEN).astimezone(dt.timezone.utc)
     e = s + dt.timedelta(days=1)
     f = lambda t: t.strftime("%Y-%m-%dT%H:%M:%SZ")
     j = json.loads(fetch(GOLDB_NWS.format(s=f(s), e=f(e)), accept="application/geo+json"))
-    out = []
+    out = {}
     for ft in j.get("features", []):
-        dp = ft["properties"].get("dewpoint") or {}
-        if dp.get("unitCode") not in (None, "wmoUnit:degC"):
-            raise RuntimeError(f"NWS dew point unit changed: {dp.get('unitCode')}")
-        out.append(dp.get("value"))
-    return [v for v in out if v is not None]
+        p = ft["properties"]
+        dp, ta = p.get("dewpoint") or {}, p.get("temperature") or {}
+        for v in (dp, ta):
+            if v.get("unitCode") not in (None, "wmoUnit:degC"):
+                raise RuntimeError(f"NWS temperature unit changed: {v.get('unitCode')}")
+        t = dt.datetime.fromisoformat(p["timestamp"]).astimezone(DEN)
+        if t.date() != day:
+            continue
+        if t.hour not in out or t.minute == 0:   # one reading per hour, preferring the top of the hour
+            out[t.hour] = (dp.get("value"), None, ta.get("value"), t.hour)
+    _GOLDB_NWS_CACHE[day] = [out[h] for h in sorted(out)]
+    return _GOLDB_NWS_CACHE[day]
+
+
+def goldb_nws(day):
+    """Hourly dew points in deg C for one local day from the National Weather Service API."""
+    return [o[0] for o in goldb_nws_hourly(day) if o[0] is not None]
 
 
 def goldb_day(day):
@@ -317,7 +344,7 @@ def nsf_est_sfc(air, dew, hour):
     return -1.96 + 0.55 * dew + 0.74 * air - 1.01 * night
 
 
-def nsf_hours(obs, last):
+def nsf_hours(obs, last, min_hours=12):
     """24 hourly surface temps (C) for a day from GOLDB rows (dew, sfc, air, hour); gaps filled.
     Returns (temps, n_estimated) or (None, 0) if fewer than 12 hours have a reading or an estimate."""
     vals, est = [None] * 24, 0
@@ -329,7 +356,7 @@ def nsf_hours(obs, last):
         elif vals[h] is None and air is not None and dew is not None and -60 < air < 40 and -60 < dew < 40:
             vals[h] = ("e", nsf_est_sfc(air, dew, h))
     have = [i for i, v in enumerate(vals) if v is not None]
-    if len(have) < 12:
+    if len(have) < min_hours:
         return None, 0
     out = []
     for i, v in enumerate(vals):
@@ -504,7 +531,16 @@ def update_nsf(data, rows, today):
         try:
             temps, est = nsf_hours(goldb_mesowest(d), st.get("ts"))
         except Exception as e:
-            print(f"{d}: GOLDB hourly not reachable for the near-surface model ({e})")
+            print(f"{d}: GOLDB MesoWest hourly not reachable for the near-surface model ({e}); trying NWS")
+        if temps is None:
+            # NWS carries GOLDB air temperature and dew point but not the surface sensor, usually 10-18 hours a day,
+            # so every hour is estimated and gaps are filled between readings
+            try:
+                temps, est = nsf_hours(goldb_nws_hourly(d), st.get("ts"), min_hours=8)
+                if temps is not None:
+                    print(f"{d}: near-surface model using NWS air temperature and dew point (surface estimated)")
+            except Exception as e:
+                print(f"{d}: GOLDB NWS hourly not reachable for the near-surface model ({e})")
         if temps is None and (today - d).days <= 6:
             print(f"{d}: not enough GOLDB hourly readings yet; near-surface model will catch up next run")
             break
